@@ -62,6 +62,7 @@ class ProjectToolsScreen extends GridScreen {
         view.add(Cell.of(Lang.t("act.feed"), Lang.t("act.feed.tip"), () -> openGui(FeedScreen.open(me))));
         view.add(Cell.when(has, Lang.t("act.surplus", has ? ClientProjectCache.surplus(p.name()).size() : 0),
                 Lang.t("act.surplus.tip"), () -> openGui(new SurplusScreen(me, p.name(), 0, "")), need));
+        view.add(Cell.of(Lang.t("act.trade"), Lang.t("act.trade.tip"), () -> openGui(TradeScreen.open(me, has ? p.name() : ""))));
         view.add(Cell.when(has, Lang.t("act.storage", has ? ClientProjectCache.storage(p.name()).areas().size() : 0),
                 Lang.t("act.storage.tip"), () -> openGui(new StorageScreen(me, p.name(), 0, "")), need));
         view.add(Cell.when(has, Lang.t("act.zones", has ? ClientProjectCache.zones(p.name()).size() : 0),

@@ -43,6 +43,7 @@
 | 統計と履歴 | 誰がどれだけ集めたか、誰が何をしたか | [↓](#f-ja-stats) |
 | 素材の設定 | 優先、代用のメモ、分担、削除 | [↓](#f-ja-items) |
 | 余りを共有する | 持て余している素材を、みんなに知らせる | [↓](#f-ja-surplus) |
+| ほかの設計図と融通する | ほかの設計図の余りで、足りない素材を埋める | [↓](#f-ja-trade) |
 | 原材料の分解図 | 素材を作るのに必要な材料をたどる | [↓](#f-ja-breakdown) |
 | 整理と復元 | アーカイブ、ゴミ箱、複製、名前の変更 | [↓](#f-ja-manage) |
 | 設定とホットキー | 表示や通知を好みに合わせる | [↓](#f-ja-settings) |
@@ -193,7 +194,7 @@
 >
 > - マテリアルリストの「ツール」には、機能が4つのタブに分かれて入っています。
 > - 【担当】一括割り当て、作業(段取り表)、担当のリセット、持ち物から担当にする、持ち物の取り込み、納品、素材の設定。
-> - 【表示】自分の合計、足りない素材、統計、履歴、最近の動き、余り、保管場所、ゾーン、3D プレビュー、原材料、自分の担当一覧、使い方。
+> - 【表示】自分の合計、足りない素材、統計、履歴、最近の動き、余り、ほかの設計図と融通、保管場所、ゾーン、3D プレビュー、原材料、自分の担当一覧、使い方。
 > - 【コピー】進み具合を文章でコピー、Discord 用にコピー、足りない素材を「手伝って」の形でコピー、Discord 用(全部、分けて)、CSV に書き出す、設計図のバックアップ。CSV は、ゲームのフォルダの materialshare/exports に、バックアップは materialshare/backups に、日付つきの名前で保存され、場所がチャットに出ます。
 > - 【管理】メモ、設計図から更新、複製、名前の変更、アーカイブ、ゴミ箱、別名で共有、設定。
 > - 「3D プレビュー」は、設計図を立体で見せます。ドラッグで回し、ホイールで拡大します。右上のボタンで「そのまま」「進み具合」(まだの素材は半透明の青)「担当者」(担当者の色)「素材を選ぶ」(選んだ素材だけが光る)を切り替えます。「ゾーン」のボタンでゾーンの段だけを、高さのつまみで上の段を隠して中を見られます。大きな設計図は、遠くを粗く描くので重くなりません。
@@ -316,6 +317,20 @@
 >
 > - ツールの「余り」は、持て余している素材をほかの人に知らせる場所です。[余りを登録]で持ち物から選び、出す数を入力します(0で取り消し)。
 > - ほしい人は[もらう]を押すと、その数だけ余りから引かれます。実際の受け渡しは、ゲーム内で行います。その設計図で必要な素材には印が付きます。
+>
+> </details>
+
+<a id="f-ja-trade"></a>
+
+### ほかの設計図と融通する
+
+> <details>
+> <summary><b>ほかの設計図の余りで、足りない素材を埋める</b></summary>
+>
+>
+> - サーバーで同時に進む設計図どうしで、素材を回し合えます。ツールの【表示】タブの「ほかの設計図と融通」を開くと、あなたが参加している設計図どうしで、「片方の余り」と「もう片方の足りない数」が同じ素材の組み合わせが並びます(参加していない設計図や、アーカイブした設計図は出ません)。
+> - 余りは2種類です: 「余りの共有」に出された数(出した人の顔が出ます)と、保管場所に必要より多く入っている数(設計図に無い物は全部)。足りない数は、必要な数から、集めた数と、保管場所にある数(納品した分を除く)を引いたものです。いま開いている設計図に足りない組み合わせが上に来ます。
+> - [もらう]を押して数を入力すると、足りない設計図の、あなたの「集めた数」に足されます(担当でなければ担当になります)。余りの共有から引かれ、保管場所の分は「持ち出し待ち」として、チェストから減るまで二重に出ません。両方の設計図の履歴に残ります。物の受け渡しは、ゲーム内で行ってください。[最新にする]で、組み合わせを計算し直します。
 >
 > </details>
 
@@ -608,6 +623,7 @@ This add-on puts **who takes an item and how much they have collected** right in
 | Stats and history | Who collected how much, and who did what | [↓](#f-en-stats) |
 | Item settings | Priority, substitute notes, split and removal | [↓](#f-en-items) |
 | Spare items | Telling the others about items you have too many of | [↓](#f-en-surplus) |
+| Share with other projects | Fill what is missing with the spare items of another project | [↓](#f-en-trade) |
 | Raw materials | Following the recipes down to the raw materials | [↓](#f-en-breakdown) |
 | Archive, trash and copies | Tucking away, restoring, duplicating, renaming | [↓](#f-en-manage) |
 | Settings and hotkeys | Making the display and the notices fit you | [↓](#f-en-settings) |
@@ -758,7 +774,7 @@ Press an entry to open its explanation and pictures.
 >
 > - "Tools" in the material list holds the features in four tabs.
 > - [Assign] bulk assign, work plan, resets, take what I carry, import carried, hand in, item settings.
-> - [View] my totals, missing items, stats, history, recent activity, spare items, storage boxes, zones, 3D preview, raw materials, my assignments, how to use.
+> - [View] my totals, missing items, stats, history, recent activity, spare items, share with other projects, storage boxes, zones, 3D preview, raw materials, my assignments, how to use.
 > - [Copy] copy the progress as text, copy for Discord, copy the unassigned items as a call for help, for Discord (all, in parts), save as CSV, back up the schematic. The CSV goes to materialshare/exports in the game folder and the backup to materialshare/backups, named with the date; the chat says where.
 > - [Manage] note, update from schematic, duplicate, rename, archive, trash, share as..., settings.
 > - "3D preview" shows the schematic in 3D. Drag to turn it, use the wheel to zoom. The buttons at the top right switch between "As built", "Progress" (missing items see-through blue), "Owners" (the colour of who collects it) and "One item" (only the chosen item lights up). The "Zone" button shows only the layers of a zone, the height slider hides the top layers so you can look inside. Big schematics stay smooth: far parts are drawn coarser.
@@ -881,6 +897,20 @@ Press an entry to open its explanation and pictures.
 >
 > - "Spare items" in the tools is a place to tell the others about items you have too many of. Pick them from your inventory with [Offer spare] and enter how many you give away (0 takes the offer back).
 > - Whoever wants some presses [Take], and that many are subtracted from the offer. The items themselves are handed over in the game. Items the schematic needs are marked.
+>
+> </details>
+
+<a id="f-en-trade"></a>
+
+### Share with other projects
+
+> <details>
+> <summary><b>Fill what is missing with the spare items of another project</b></summary>
+>
+>
+> - Projects that go on at the same time on a server can pass materials to each other. Open "Share with other projects" in the [View] tab of the tools: it lists, among the projects you take part in, every item that one project has to spare and another one still misses (projects you do not take part in and archived ones are left out).
+> - Spare items are of two kinds: what players offered in "Spare items" (with the face of who offered it), and what the storage holds beyond what the project needs (everything the schematic does not use). What is missing is the needed amount, less what was collected, less what lies in the storage (beyond what was handed in). What the project you have open misses comes first.
+> - Press [Take] and enter how many: they are added to your collected count in the project that misses them (you are assigned to the item if you were not). They are taken off the offer; pieces from a storage are marked as promised and are not offered again until they leave the chests. Both projects' histories show it. Carry the items over in the game. [Refresh] works the matches out again.
 >
 > </details>
 

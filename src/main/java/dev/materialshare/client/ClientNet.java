@@ -130,6 +130,11 @@ public final class ClientNet implements ClientModInitializer {
             client.execute(() -> ClientProjectCache.setSurplus(list));
         });
 
+        dev.materialshare.McClientNet.receive(Packets.TRADES, (client, handler, buf, sender) -> {
+            var list = Packets.readTrades(buf);
+            client.execute(() -> ClientProjectCache.setTrades(list));
+        });
+
         dev.materialshare.McClientNet.receive(Packets.STORAGE, (client, handler, buf, sender) -> {
             Packets.StorageData data = Packets.readStorage(buf);
             client.execute(() -> ClientProjectCache.setStorage(data));
@@ -435,6 +440,20 @@ public final class ClientNet implements ClientModInitializer {
         buf.writeUuid(from);
         buf.writeVarInt(n);
         dev.materialshare.McClientNet.send(Packets.TAKE_SURPLUS, buf);
+    }
+
+    /** Asks for the proposals of sharing between projects; those for {@code first} come at the top. */
+    public static void requestTrades(String first) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeString(first == null ? "" : first, Packets.MAX_STRING);
+        dev.materialshare.McClientNet.send(Packets.TRADE_REQUEST, buf);
+    }
+
+    /** Takes up to {@code n} pieces of a proposal for the project that misses them. */
+    public static void sendTradeTake(dev.materialshare.common.Trade.Proposal p, int n) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        Packets.writeTradeTake(buf, new Packets.TradeTake(p.from(), p.itemId(), p.source(), p.to(), n));
+        dev.materialshare.McClientNet.send(Packets.TRADE_TAKE, buf);
     }
 
     public static void sendStorageAdd(String project, dev.materialshare.common.Area area) {

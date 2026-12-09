@@ -42,8 +42,10 @@ public final class ServerNet {
         WebServer.register();
         registerStorage();
         registerTasks();
+        registerTrades();
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            LAST_TRADE.remove(handler.getPlayer().getUuid());
             PENDING_SYNC.remove(handler.getPlayer());
             LAST_LOOKUP.remove(handler.getPlayer().getUuid());
             LAST_PLAYERS_REQUEST.remove(handler.getPlayer().getUuid());
@@ -750,6 +752,63 @@ public final class ServerNet {
                 });
             });
         });
+    }
+
+    private static final Map<UUID, Long> LAST_TRADE = new HashMap<>();
+
+    /** Sharing materials between projects: the proposals a player may see, and taking some of them. */
+    private static void registerTrades() {
+        dev.materialshare.McNet.receive(Packets.TRADE_REQUEST, (server, player, handler, buf, sender) -> {
+            String first = buf.readString(Packets.MAX_STRING);
+            server.execute(() -> {
+                long now = System.currentTimeMillis();
+                Long last = LAST_TRADE.get(player.getUuid());
+                if (last != null && now - last < 500) {
+                    return;
+                }
+                LAST_TRADE.put(player.getUuid(), now);
+                sendTrades(player, MaterialShareState.get(server), first);
+            });
+        });
+        dev.materialshare.McNet.receive(Packets.TRADE_TAKE, (server, player, handler, buf, sender) -> {
+            Packets.TradeTake take = Packets.readTradeTake(buf);
+            server.execute(() -> {
+                MaterialShareState state = MaterialShareState.get(server);
+                UUID who = player.getUuid();
+                Project from = state.registry().get(take.from()).orElse(null);
+                Project to = state.registry().get(take.to()).orElse(null);
+                // only between projects the player takes part in, as on the list they were shown
+                if (from == null || to == null || !dev.materialshare.common.WebReport.takesPart(from, who)
+                        || !dev.materialshare.common.WebReport.takesPart(to, who)) {
+                    tell(player, "litematica_materialshare.trade.gone");
+                    return;
+                }
+                int moved = dev.materialshare.common.Trade.take(from, to, take.itemId(), take.source(), who, take.count());
+                if (moved <= 0) {
+                    tell(player, "litematica_materialshare.trade.gone");
+                } else {
+                    long now = System.currentTimeMillis();
+                    from.history().add(new History.Event(now, who, History.Kind.TRADE_GIVE, take.itemId(), take.source(), moved, to.name()));
+                    to.history().add(new History.Event(now, who, History.Kind.TRADE_GET, take.itemId(), who, moved, from.name()));
+                    from.touch(who, now);
+                    to.touch(who, now);
+                    state.markDirty();
+                    broadcast(server, Packets.ITEM_CHANGED,
+                            out -> Packets.writeItem(out, to.name(), take.itemId(), to.items().get(take.itemId())));
+                    if (take.source() != null) {
+                        broadcastSurplus(server, from);
+                    }
+                    player.sendMessage(dev.materialshare.McCompat.translatable("litematica_materialshare.trade.done", moved, to.name()), true);
+                }
+                sendTrades(player, state, take.to());
+            });
+        });
+    }
+
+    private static void sendTrades(ServerPlayerEntity player, MaterialShareState state, String first) {
+        PacketByteBuf out = new PacketByteBuf(Unpooled.buffer());
+        Packets.writeTrades(out, dev.materialshare.common.Trade.find(state.registry().all(), player.getUuid(), first));
+        send(player, Packets.TRADES, out);
     }
 
     static void broadcastTasks(MinecraftServer server, Project project) {

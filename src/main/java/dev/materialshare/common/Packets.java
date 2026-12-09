@@ -85,6 +85,12 @@ public final class Packets {
     public static final Identifier TASK_EDIT = id("task_edit");
     /** Server to everybody: project + all its cards (with player and state). */
     public static final Identifier TASKS = id("tasks");
+    /** String: the project the sender has open. Asks for the proposals of sharing between projects (answered with TRADES). */
+    public static final Identifier TRADE_REQUEST = id("trade_request");
+    /** Server to one player: the proposals they may see ({@link Trade#find}). */
+    public static final Identifier TRADES = id("trades");
+    /** from project, item, source player (nobody = the storage), to project, count: take spare items for another project. */
+    public static final Identifier TRADE_TAKE = id("trade_take");
     public static final int TASK_ASSIGN = 0;
     public static final int TASK_STATE = 1;
     /** Cards per TASKS_SET packet: even nine long ingredient names each stay far below the 32767-byte client limit. */
@@ -283,6 +289,7 @@ public final class Packets {
             buf.writeString(e.itemId() == null ? "" : e.itemId(), MAX_STRING);
             buf.writeUuid(e.target() == null ? NOBODY : e.target());
             buf.writeVarInt(e.value());
+            buf.writeString(e.other(), MAX_STRING);
         }
     }
 
@@ -297,8 +304,9 @@ public final class Packets {
             String itemId = buf.readString(MAX_STRING);
             UUID target = buf.readUuid();
             int value = buf.readVarInt();
+            String other = buf.readString(MAX_STRING);
             events.add(new History.Event(time, NOBODY.equals(actor) ? null : actor, kind, itemId,
-                    NOBODY.equals(target) ? null : target, value));
+                    NOBODY.equals(target) ? null : target, value, other));
         }
         return new HistoryReply(project, events);
     }
@@ -388,6 +396,7 @@ public final class Packets {
             buf.writeString(e.itemId() == null ? "" : e.itemId(), MAX_STRING);
             buf.writeUuid(e.target() == null ? NOBODY : e.target());
             buf.writeVarInt(e.value());
+            buf.writeString(e.other(), MAX_STRING);
         }
     }
 
@@ -405,8 +414,9 @@ public final class Packets {
             String itemId = buf.readString(MAX_STRING);
             UUID target = buf.readUuid();
             int value = buf.readVarInt();
+            String other = buf.readString(MAX_STRING);
             feed.add(new FeedEntry(project, new History.Event(time, NOBODY.equals(actor) ? null : actor, kind, itemId,
-                    NOBODY.equals(target) ? null : target, value)));
+                    NOBODY.equals(target) ? null : target, value, other)));
         }
         return feed;
     }
@@ -428,6 +438,57 @@ public final class Packets {
             ids.add(buf.readString(MAX_STRING));
         }
         return new RemovedList(name, ids);
+    }
+
+    public static void writeTrades(PacketByteBuf buf, java.util.List<Trade.Proposal> list) {
+        int n = Math.min(list.size(), Trade.MAX);
+        buf.writeVarInt(n);
+        for (int i = 0; i < n; i++) {
+            Trade.Proposal p = list.get(i);
+            buf.writeString(p.from(), MAX_STRING);
+            buf.writeString(p.itemId(), MAX_STRING);
+            buf.writeUuid(p.source() == null ? NOBODY : p.source());
+            buf.writeVarInt(p.spare());
+            buf.writeString(p.to(), MAX_STRING);
+            buf.writeVarInt(p.missing());
+        }
+    }
+
+    public static java.util.List<Trade.Proposal> readTrades(PacketByteBuf buf) {
+        int n = buf.readVarInt();
+        java.util.List<Trade.Proposal> list = new java.util.ArrayList<>();
+        if (n < 0 || n > Trade.MAX) {
+            return list;
+        }
+        for (int i = 0; i < n; i++) {
+            String from = buf.readString(MAX_STRING);
+            String itemId = buf.readString(MAX_STRING);
+            UUID source = buf.readUuid();
+            int spare = buf.readVarInt();
+            String to = buf.readString(MAX_STRING);
+            list.add(new Trade.Proposal(from, itemId, NOBODY.equals(source) ? null : source, spare, to, buf.readVarInt()));
+        }
+        return list;
+    }
+
+    /** What a TRADE_TAKE asks for: up to {@code count} pieces of a proposal. */
+    public record TradeTake(String from, String itemId, UUID source, String to, int count) {
+    }
+
+    public static void writeTradeTake(PacketByteBuf buf, TradeTake take) {
+        buf.writeString(take.from(), MAX_STRING);
+        buf.writeString(take.itemId(), MAX_STRING);
+        buf.writeUuid(take.source() == null ? NOBODY : take.source());
+        buf.writeString(take.to(), MAX_STRING);
+        buf.writeVarInt(take.count());
+    }
+
+    public static TradeTake readTradeTake(PacketByteBuf buf) {
+        String from = buf.readString(MAX_STRING);
+        String itemId = buf.readString(MAX_STRING);
+        UUID source = buf.readUuid();
+        String to = buf.readString(MAX_STRING);
+        return new TradeTake(from, itemId, NOBODY.equals(source) ? null : source, to, buf.readVarInt());
     }
 
     /** One offer of spare items. */

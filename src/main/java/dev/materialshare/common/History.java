@@ -12,7 +12,11 @@ public final class History {
     public enum Kind {
         CLAIM, UNCLAIM, COLLECTED, BULK, CREATED, NOTE, IMPORT, ARCHIVE, RESTORED,
         /** An old feature (deadlines) that was taken out; the entries are kept in saved data only so that numbering stays. */
-        DEADLINE, ITEM_INFO, TARGET, TRANSFER, DELIVERED, ITEM_REMOVED, RENAMED, CLONED, UPDATED, SURPLUS, SURPLUS_TAKEN, RESET_CLAIMS, ITEM_RESTORED;
+        DEADLINE, ITEM_INFO, TARGET, TRANSFER, DELIVERED, ITEM_REMOVED, RENAMED, CLONED, UPDATED, SURPLUS, SURPLUS_TAKEN, RESET_CLAIMS, ITEM_RESTORED,
+        /** Items of this project went to another one ({@code other}); {@code target} offered them (none: the storage). */
+        TRADE_GIVE,
+        /** Items came from another project ({@code other}) and were added to the actor's collected count. */
+        TRADE_GET;
 
         public static Kind of(int ordinal) {
             Kind[] all = values();
@@ -20,8 +24,18 @@ public final class History {
         }
     }
 
-    /** {@code target} is the player the edit is about; {@code value} is the count (or the number of items for BULK). */
-    public record Event(long time, UUID actor, Kind kind, String itemId, UUID target, int value) {
+    /**
+     * {@code target} is the player the edit is about; {@code value} is the count (or the number of items for BULK);
+     * {@code other} is the name of the other project of a trade (empty for every other kind).
+     */
+    public record Event(long time, UUID actor, Kind kind, String itemId, UUID target, int value, String other) {
+        public Event {
+            other = other == null ? "" : other;
+        }
+
+        public Event(long time, UUID actor, Kind kind, String itemId, UUID target, int value) {
+            this(time, actor, kind, itemId, target, value, "");
+        }
     }
 
     private final List<Event> events = new ArrayList<>();

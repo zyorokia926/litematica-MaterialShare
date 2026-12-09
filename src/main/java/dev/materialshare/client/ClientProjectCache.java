@@ -236,6 +236,23 @@ public final class ClientProjectCache {
         return REMOVED.getOrDefault(project, java.util.List.of());
     }
 
+    private static java.util.List<dev.materialshare.common.Trade.Proposal> trades = java.util.List.of();
+    private static int tradesVersion;
+
+    /** The server's latest proposals of sharing between projects (does not change {@link #version()}). */
+    static void setTrades(java.util.List<dev.materialshare.common.Trade.Proposal> list) {
+        trades = list;
+        tradesVersion++;
+    }
+
+    public static java.util.List<dev.materialshare.common.Trade.Proposal> trades() {
+        return trades;
+    }
+
+    public static int tradesVersion() {
+        return tradesVersion;
+    }
+
     static void setSurplus(dev.materialshare.common.Packets.SurplusList list) {
         SURPLUS.put(list.project(), list.offers());
         version++;
@@ -328,6 +345,7 @@ public final class ClientProjectCache {
         NAMES.clear();
         trash = java.util.List.of();
         feed = java.util.List.of();
+        trades = java.util.List.of();
         SURPLUS.clear();
         STORAGE.clear();
         ACTIVITY.clear();

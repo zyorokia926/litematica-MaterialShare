@@ -95,6 +95,9 @@ public class MaterialShareState extends PersistentState {
                 h.putUuid("target", e.target());
             }
             h.putInt("value", e.value());
+            if (!e.other().isEmpty()) {
+                h.putString("other", e.other());
+            }
             history.add(h);
         }
         p.put("history", history);
@@ -131,6 +134,14 @@ public class MaterialShareState extends PersistentState {
             stock.add(c);
         });
         p.put("stock", stock);
+        NbtList lent = new NbtList();
+        project.storage().lent().forEach((id, n) -> {
+            NbtCompound i = new NbtCompound();
+            i.putString("id", id);
+            i.putInt("n", n);
+            lent.add(i);
+        });
+        p.put("lent", lent);
         NbtList activity = new NbtList();
         project.activity().forEach((who, time) -> {
             NbtCompound c = new NbtCompound();
@@ -214,7 +225,7 @@ public class MaterialShareState extends PersistentState {
             project.history().add(new History.Event(h.getLong("time"),
                     h.containsUuid("actor") ? h.getUuid("actor") : null, History.Kind.of(h.getInt("kind")),
                     h.getString("item"), h.containsUuid("target") ? h.getUuid("target") : null,
-                    h.getInt("value")));
+                    h.getInt("value"), h.getString("other")));
         }
         for (NbtElement oe : p.getList("surplus", NbtElement.COMPOUND_TYPE)) {
             NbtCompound oc = (NbtCompound) oe;
@@ -236,6 +247,10 @@ public class MaterialShareState extends PersistentState {
                 counts.put(ic.getString("id"), ic.getInt("n"));
             }
             project.storage().setChunk(cc.getString("chunk"), counts);
+        }
+        for (NbtElement le : p.getList("lent", NbtElement.COMPOUND_TYPE)) {
+            NbtCompound lc = (NbtCompound) le;
+            project.storage().lend(lc.getString("id"), lc.getInt("n"));
         }
         for (NbtElement ae : p.getList("activity", NbtElement.COMPOUND_TYPE)) {
             NbtCompound ac = (NbtCompound) ae;

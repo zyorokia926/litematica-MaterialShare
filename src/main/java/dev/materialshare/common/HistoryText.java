@@ -78,6 +78,10 @@ public final class HistoryText {
             case ITEM_RESTORED -> tr.tr("litematica_materialshare.history.itemrestored", actor, itemName);
             case SURPLUS_TAKEN -> tr.tr("litematica_materialshare.history.surplus.taken", actor, itemName, e.value(), target);
             case NOTE -> tr.tr("litematica_materialshare.history.note", actor);
+            case TRADE_GIVE -> e.target() == null
+                    ? tr.tr("litematica_materialshare.history.trade.give.storage", actor, itemName, e.value(), e.other())
+                    : tr.tr("litematica_materialshare.history.trade.give", actor, itemName, e.value(), target, e.other());
+            case TRADE_GET -> tr.tr("litematica_materialshare.history.trade.get", actor, itemName, e.value(), e.other());
         };
     }
 }
