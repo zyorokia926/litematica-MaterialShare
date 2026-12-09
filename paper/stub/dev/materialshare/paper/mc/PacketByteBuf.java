@@ -158,6 +158,25 @@ public class PacketByteBuf {
         return v;
     }
 
+    /** A VarInt length, then the bytes (as Minecraft's buffer). */
+    public PacketByteBuf writeByteArray(byte[] bytes) {
+        writeVarInt(bytes.length);
+        ensure(bytes.length);
+        System.arraycopy(bytes, 0, data, writeIndex, bytes.length);
+        writeIndex += bytes.length;
+        return this;
+    }
+
+    public byte[] readByteArray(int maxSize) {
+        int n = readVarInt();
+        if (n < 0 || n > maxSize || n > readableBytes()) {
+            throw new IllegalStateException("bad byte array length " + n);
+        }
+        byte[] out = Arrays.copyOfRange(data, readIndex, readIndex + n);
+        readIndex += n;
+        return out;
+    }
+
     public PacketByteBuf writeUuid(UUID id) {
         writeLong(id.getMostSignificantBits());
         return writeLong(id.getLeastSignificantBits());

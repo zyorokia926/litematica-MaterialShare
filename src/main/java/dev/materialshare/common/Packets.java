@@ -1213,8 +1213,30 @@ public final class Packets {
      * client greys them out. A server with the mod never sends it.
      */
     public static final Identifier SERVER_LIMITS = id("server_limits");
+
+    /**
+     * Server to client, only from the Paper plugin (26): one piece of a packet longer than a plugin message may be
+     * ({@link Parts}). The client puts the pieces together and handles the packet on its own channel.
+     */
+    public static final Identifier PART = id("part");
+
+    public static void writePart(PacketByteBuf buf, Parts.Part part) {
+        buf.writeString(part.channel(), MAX_STRING);
+        buf.writeVarInt(part.id());
+        buf.writeVarInt(part.index());
+        buf.writeVarInt(part.count());
+        buf.writeByteArray(part.bytes());
+    }
+
+    public static Parts.Part readPart(PacketByteBuf buf) {
+        String channel = buf.readString(MAX_STRING);
+        int id = buf.readVarInt();
+        int index = buf.readVarInt();
+        int count = buf.readVarInt();
+        return new Parts.Part(channel, id, index, count, buf.readByteArray(Parts.SIZE));
+    }
     public static final java.util.List<String> PAPER_LIMITS = java.util.List.of("storage", "zones", "trade", "placed", "web",
-            "discord", "chest", "replay", "positions", "eta", "release", "welcome");
+            "discord", "chest", "replay");
 
     public static void writeServerLimits(PacketByteBuf buf, java.util.List<String> list) {
         buf.writeVarInt(Math.min(list.size(), 64));

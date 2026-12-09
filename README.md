@@ -200,6 +200,7 @@
 > - 【コピー】進み具合を文章でコピー、Discord 用にコピー、足りない素材を「手伝って」の形でコピー、Discord 用(全部、分けて)、CSV に書き出す、設計図のバックアップ。CSV は、ゲームのフォルダの materialshare/exports に、バックアップは materialshare/backups に、日付つきの名前で保存され、場所がチャットに出ます。
 > - 【管理】メモ、設計図から更新、複製、名前の変更、アーカイブ、ゴミ箱、別名で共有、設定。
 > - 「3D プレビュー」は、設計図を立体で見せます。ドラッグで回し、ホイールで拡大します。右上のボタンで「そのまま」「進み具合」(まだの素材は半透明の青)「担当者」(担当者の色)「素材を選ぶ」(選んだ素材だけが光る)を切り替えます。「ゾーン」のボタンでゾーンの段だけを、高さのつまみで上の段を隠して中を見られます。大きな設計図は、遠くを粗く描くので重くなりません。
+> - 【今回増えたもの】【表示】チャット(この設計図の人だけ)、覚えた容器、シュルカーに詰める。【コピー】Excel に書き出す、PNG に書き出す。【管理】放置担当の解除(日数)。素材の詳細に[担当の期限]と[レシピを見る](REI・EMI・JEI があるとき)。分解図に[数えない]、×N 個分、[材料の選び方]、作れない物の手に入れ方。保管場所のチェストを開くと[中身を登録]と[全部入れる]。現場の色分けは、向きや状態の違いを橙、余計なブロックを紫の枠で示します。
 >
 > </details>
 
@@ -412,6 +413,7 @@
 > - 画面のアニメーション(画面が移り変わるときの光の線、ボタンの光、押したときの波、数字が変わるときの動き、確認画面が開いて畳まれる動き、完成の知らせの紙吹雪)は、「Animate the screens」で止められます(見た目だけで、遊びには関係しません)。キーボードでも操作できます: Tab / Shift+Tab でボタンや入力欄を順に選び、矢印キーで隣のボタンへ、Enter か Space で押します。
 > - 「ホットキー」のタブでは、設定画面、設計図画面、原材料、担当列の切り替え、残り表示の切り替え、持っているアイテムを担当にする、元に戻す、絞り込みの切り替え、保管場所の角A・B、角の印を消す、使い方、のキーを決められます。
 > - 現場を担当者の色で塗る表示、その範囲、置いた数を数えて共有するかも、ここで変えます(ホットキー「現場の色の表示を切り替える」もあります)。
+> - 新しい設定: 足りるだけ持っていたら知らせる、設計図のチャットを出す、いない間の動きを知らせる、持ち物の横に足りない素材、HUD に揃う日の見込み、開けた容器を覚える、向きや状態の違いも示す、余計なブロックも示す。新しいホットキー: 覚えた容器から探す。
 >
 > </details>
 
@@ -434,6 +436,7 @@
 > - `/materialshare web` — 進み具合のウェブページ(あなた専用のリンク)
 > - `/materialshare web reset` — リンクを作り直す
 > - コマンドは手早く見るためのものです。ほかの操作は、マテリアルリストの画面で行います。
+> - `/materialshare chat <文>` — 選んでいる設計図のチャットに書く(文なしで画面を開く。短く /msc でも同じ)
 >
 > </details>
 
@@ -513,6 +516,15 @@
 > | 現場を塗る範囲 | 自分から何ブロックまでを塗るか。 |
 > | 置いた数を数えて共有する | 読み込まれているチャンクで、選んでいる設計図の正しく置いたブロックを数え、全員と共有します。 |
 > | 現場の色の表示を切り替える | 現場を担当者の色で塗る表示を、出したり消したりします。 |
+> | 向きや状態の違いも示す | 現場の色分けで、ブロックの種類は合っているのに、向き・上下・形などが違うブロックを橙の枠で囲みます。 |
+> | 余計なブロックも示す | 現場の色分けで、設計図では空気なのに何か置いてあるブロックを紫の枠で囲みます(草や雪など、上から置ける物は除きます)。 |
+> | 開けた容器を覚える | 開けたチェスト・樽・シュルカーボックス・ホッパーなどの中身を、サーバーごとに自分のパソコンに覚えます。ホットキー「覚えた容器から探す」で使います。 |
+> | 覚えた容器から探す | 選んでいる設計図で足りない素材が入っている、覚えた容器(96 ブロック以内)を、1 分間、壁越しに水色で光らせます。もう一度押すと消えます。 |
+> | 足りるだけ持っていたら知らせる | 選んでいる設計図の素材(自分の担当か、担当のいない物)を、残りの数以上持っているとき、1 回だけ知らせます。 |
+> | 設計図のチャットを出す | 参加している(または選んでいる)設計図のチャットを、ゲームのチャット欄に出します。 |
+> | いない間の動きを知らせる | 30 分以上いなかったあとに入ると、参加している設計図で、いない間に起きたことをまとめて知らせます。 |
+> | 持ち物の横に足りない素材 | 持ち物の画面の横に、選んでいる設計図でまだ足りない素材(自分の担当が先)と、いま持っている数を出します。 |
+> | HUD に揃う日の見込み | 選んでいる設計図が、直近 7 日の集まる速さのままだと何日に揃うかを、HUD に出します。 |
 >
 > </details>
 <!-- FEATURES-JA:END -->
@@ -816,6 +828,7 @@ Press an entry to open its explanation and pictures.
 > - [Copy] copy the progress as text, copy for Discord, copy the unassigned items as a call for help, for Discord (all, in parts), save as CSV, back up the schematic. The CSV goes to materialshare/exports in the game folder and the backup to materialshare/backups, named with the date; the chat says where.
 > - [Manage] note, update from schematic, duplicate, rename, archive, trash, share as..., settings.
 > - "3D preview" shows the schematic in 3D. Drag to turn it, use the wheel to zoom. The buttons at the top right switch between "As built", "Progress" (missing items see-through blue), "Owners" (the colour of who collects it) and "One item" (only the chosen item lights up). The "Zone" button shows only the layers of a zone, the height slider hides the top layers so you can look inside. Big schematics stay smooth: far parts are drawn coarser.
+> - New this time: View has Chat (only the people of this project), Remembered containers and Pack into shulker boxes. Copy has Export to Excel and Export to PNG. Manage has Drop idle (days). The item details have Deadlines and Show recipe (with REI, EMI or JEI). The breakdown has Leave out, ×N copies, Ingredient choice and where to get uncrafted items. An open storage chest has Set contents and Put all in. The site colours show a wrong direction or state in orange and extra blocks in purple.
 >
 > </details>
 
@@ -1028,6 +1041,7 @@ Press an entry to open its explanation and pictures.
 > - The animations of the screens (the line of light when one screen gives way to another, the glow of the buttons, the wave of a click, the rolling numbers, the questions that unfold and fold away, the paper of a finished project) can be stopped with "Animate the screens" (only looks, they never touch the game). The screens also work with the keyboard: Tab / Shift+Tab go through the buttons and text boxes, the arrow keys move to the next button, Enter or Space presses it.
 > - The "Hotkeys" tab sets keys for the settings screen, the schematic screen, raw materials, toggling the column, toggling the corner list, taking the item you hold, undo, cycling the filter, storage corners A and B, clearing the corner marks, and this guide.
 > - The site colours, how far they reach and whether the placed blocks are counted and shared are set here too (there is also the hotkey "Toggle the site colours").
+> - New settings: Tell me when I carry enough, Show the project chat, Show what happened while I was away, Missing items beside the inventory, Expected day in the HUD, Remember opened containers, Outline blocks in the wrong state and Outline extra blocks. New hotkey: Find missing items in remembered containers.
 >
 > </details>
 
@@ -1050,6 +1064,7 @@ Press an entry to open its explanation and pictures.
 > - `/materialshare web` — your private link to the progress web page
 > - `/materialshare web reset` — makes a new link
 > - The commands are for a quick look. Everything else is done in the material list screen.
+> - `/materialshare chat <text>` — writes to the selected project's chat (without text: opens it; /msc works too)
 >
 > </details>
 
@@ -1129,6 +1144,15 @@ Press an entry to open its explanation and pictures.
 > | Site distance | How far from you the site is painted (in blocks). |
 > | Count and share the placed blocks | Counts the correctly placed blocks of the selected schematic in the loaded chunks and shares the numbers with everybody. |
 > | Toggle the site colours | Shows or hides the colours of the people on the site. |
+> | Outline blocks in the wrong state | On the painted site, outlines in orange the right blocks that face the wrong way or are in the wrong state (half, shape...). |
+> | Outline extra blocks | On the painted site, outlines in purple the blocks that stand where the schematic has air (grass, snow and the like are left out). |
+> | Remember opened containers | Remembers what the containers you open hold (chests, barrels, shulker boxes, hoppers...), per server, on your own computer. Used by the hotkey "Find missing items in remembered containers". |
+> | Find missing items in remembered containers | Lights up in light blue, for a minute and through walls, the remembered containers within 96 blocks that hold items the selected schematic still misses. Press again to clear. |
+> | Tell me when I carry enough | Tells you once when you carry at least what is left of an item of the selected schematic (yours, or one nobody collects). |
+> | Show the project chat | Shows the chat messages of the projects you take part in (or have selected) in the game chat. |
+> | Show what happened while I was away | When you come back after 30 minutes or more, shows what happened in your projects while you were away. |
+> | Missing items beside the inventory | Beside the inventory, lists what is still missing of the selected schematic (yours first) and how many you carry. |
+> | Expected day in the HUD | Shows in the HUD the day the selected schematic is expected to be complete, at the pace of the last 7 days. |
 >
 > </details>
 <!-- FEATURES-EN:END -->

@@ -2,11 +2,17 @@ package dev.materialshare.paper;
 
 import dev.materialshare.common.Assignments;
 import dev.materialshare.common.Entry;
+import dev.materialshare.common.Eta;
 import dev.materialshare.common.History;
 import dev.materialshare.common.Packets;
+import dev.materialshare.common.Parts;
 import dev.materialshare.common.Project;
 import dev.materialshare.common.ProjectChat;
 import dev.materialshare.common.ProjectRegistry;
+import dev.materialshare.common.ProtocolCheck;
+import dev.materialshare.common.Release;
+import dev.materialshare.common.Timeline;
+import dev.materialshare.common.Welcome;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -41,7 +47,11 @@ import org.bukkit.plugin.messaging.PluginMessageListener;
 public final class MaterialSharePaper extends JavaPlugin implements Listener, PluginMessageListener {
     /** Bukkit refuses plugin messages longer than this. */
     private static final int MAX_MESSAGE = 32766;
-    private static final int SAVE_VERSION = 1;
+    /** 1 = projects, history, spare items, work cards, chat; 2 = also deleted items, progress records, release rules,
+     * when each player was last seen, the trash. */
+    private static final int SAVE_VERSION = 2;
+    /** At most this many progress records are kept for projects that are gone. */
+    private static final int MAX_TIMELINES = 64;
 
     private final ProjectRegistry registry = new ProjectRegistry();
     private final Map<UUID, String> names = new LinkedHashMap<>();
@@ -51,6 +61,23 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
     private final Map<UUID, List<dev.materialshare.common.Task>> pendingTasks = new HashMap<>();
     private final Map<UUID, String> pendingTasksProject = new HashMap<>();
     private boolean dirty;
+    /** The progress records (for the finish estimate and the summary for who comes back), by project. */
+    private final Map<String, Timeline> timelines = new LinkedHashMap<>();
+    /** Release rules: days without activity per project (absent = the server's setting), deadlines per item and person. */
+    private final Map<String, Integer> idleDays = new HashMap<>();
+    private final Map<String, Map<String, Long>> deadlines = new HashMap<>();
+    private final Map<UUID, Long> lastSeen = new HashMap<>();
+    private final Map<String, Eta.Guess> lastEta = new LinkedHashMap<>();
+    /** Players with the 3D preview open, who get where the others are every second. */
+    private final java.util.Set<UUID> watchers = new java.util.HashSet<>();
+    private final Map<String, Long> lastAsked = new HashMap<>();
+    private final Map<UUID, PendingWelcome> pendingWelcome = new HashMap<>();
+    private int releaseIdleDays;
+    private int partId;
+    private long seconds;
+
+    private record PendingWelcome(long away, List<Welcome.Line> lines) {
+    }
 
     private interface Handler {
         void handle(Player player, PacketByteBuf buf);
@@ -58,6 +85,10 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
 
     @Override
     public void onEnable() {
+        getConfig().addDefault("releaseIdleDays", 0);
+        getConfig().options().copyDefaults(true);
+        saveConfig();
+        releaseIdleDays = Math.max(0, Math.min(365, getConfig().getInt("releaseIdleDays", 0)));
         load();
         for (Identifier channel : channels()) {
             String name = channel.toString();
@@ -72,6 +103,7 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
                 save();
             }
         }, 1200L, 1200L);
+        Bukkit.getScheduler().runTaskTimer(this, this::everySecond, 20L, 20L);
         getLogger().info("MaterialShare relay is on: " + registry.all().size() + " projects.");
     }
 
@@ -101,12 +133,24 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
         PacketByteBuf buf = new PacketByteBuf();
         writer.accept(buf);
         byte[] bytes = buf.toBytes();
-        if (bytes.length > MAX_MESSAGE) {
-            getLogger().warning("Not sent (too big for a plugin message, " + bytes.length + " bytes): " + channel);
+        if (!player.getListeningPluginChannels().contains(channel.toString())) {
             return;
         }
-        if (player.getListeningPluginChannels().contains(channel.toString())) {
+        if (bytes.length <= MAX_MESSAGE) {
             player.sendPluginMessage(this, channel.toString(), bytes);
+            return;
+        }
+        // too long for one plugin message: in pieces, which the client puts together again (protocol 26)
+        List<byte[]> pieces = Parts.split(bytes);
+        if (pieces.isEmpty() || !player.getListeningPluginChannels().contains(Packets.PART.toString())) {
+            getLogger().warning("Not sent (too big, " + bytes.length + " bytes): " + channel);
+            return;
+        }
+        int id = ++partId;
+        for (int i = 0; i < pieces.size(); i++) {
+            PacketByteBuf part = new PacketByteBuf();
+            Packets.writePart(part, new Parts.Part(channel.toString(), id, i, pieces.size(), pieces.get(i)));
+            player.sendPluginMessage(this, Packets.PART.toString(), part.toBytes());
         }
     }
 
@@ -118,9 +162,20 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
 
     private void broadcastProject(Project project) {
         broadcast(Packets.PROJECT_CHANGED, out -> Packets.writeProject(out, project));
+        if (!project.removed().isEmpty()) {
+            broadcastRemoved(project);
+        }
         if (!project.surplus().isEmpty()) {
             broadcast(Packets.SURPLUS, out -> Packets.writeSurplus(out, project));
         }
+    }
+
+    private void broadcastRemoved(Project project) {
+        broadcast(Packets.REMOVED_ITEMS, out -> Packets.writeRemoved(out, project));
+    }
+
+    private void broadcastTasks(Project project) {
+        broadcast(Packets.TASKS, out -> Packets.writeTasks(out, project));
     }
 
     private void broadcastItem(Project project, String itemId) {
@@ -145,6 +200,15 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
         Player player = event.getPlayer();
         names.put(player.getUniqueId(), player.getName());
         dirty = true;
+        // a player who was away for a while is told what happened meanwhile (sent with everything else)
+        Long seen = lastSeen.get(player.getUniqueId());
+        long now = System.currentTimeMillis();
+        if (seen != null && now - seen >= Welcome.MIN_AWAY_MS) {
+            List<Welcome.Line> lines = Welcome.of(registry.all(), timelines::get, player.getUniqueId(), seen);
+            if (!lines.isEmpty()) {
+                pendingWelcome.put(player.getUniqueId(), new PendingWelcome(now - seen, lines));
+            }
+        }
         // the joining player's channels may not be known yet: onRegister sends them everything then
         if (player.getListeningPluginChannels().contains(Packets.PROJECT_CHANGED.toString())) {
             sendAll(player);
@@ -156,13 +220,24 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
     @EventHandler
     public void onRegister(org.bukkit.event.player.PlayerRegisterChannelEvent event) {
         if (event.getChannel().equals(Packets.PROJECT_CHANGED.toString())) {
-            sendAll(event.getPlayer());
+            // a tick later: the other channels of the same registration (part, hello) are known by then
+            Player player = event.getPlayer();
+            Bukkit.getScheduler().runTask(this, () -> {
+                if (player.isOnline()) {
+                    sendAll(player);
+                }
+            });
         }
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
+        lastSeen.put(id, System.currentTimeMillis());
+        dirty = true;
+        watchers.remove(id);
+        pendingWelcome.remove(id);
+        lastAsked.keySet().removeIf(k -> k.endsWith(id.toString()));
         lastChat.remove(id);
         pendingTasks.remove(id);
         pendingTasksProject.remove(id);
@@ -173,6 +248,9 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
         send(player, Packets.SNAPSHOT, out -> out.writeVarInt(0));
         for (Project project : registry.all()) {
             send(player, Packets.PROJECT_CHANGED, out -> Packets.writeProject(out, project));
+            if (!project.removed().isEmpty()) {
+                send(player, Packets.REMOVED_ITEMS, out -> Packets.writeRemoved(out, project));
+            }
             if (!project.surplus().isEmpty()) {
                 send(player, Packets.SURPLUS, out -> Packets.writeSurplus(out, project));
             }
@@ -182,6 +260,34 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
         }
         send(player, Packets.TRASH_LIST, out -> Packets.writeTrash(out, registry.trashed()));
         send(player, Packets.PLAYER_NAMES, out -> Packets.writeNames(out, names));
+        if (!lastEta.isEmpty()) {
+            send(player, Packets.ETA, out -> Packets.writeEta(out, etaList()));
+        }
+        for (Project project : registry.all()) {
+            if (idleDays.containsKey(project.name()) || deadlines.containsKey(project.name()) || releaseIdleDays > 0) {
+                send(player, Packets.RELEASE_RULES, out -> Packets.writeReleaseRules(out, rulesOf(project)));
+            }
+        }
+        PendingWelcome welcome = pendingWelcome.remove(player.getUniqueId());
+        if (welcome != null) {
+            send(player, Packets.WELCOME, out -> Packets.writeWelcome(out, welcome.away(), welcome.lines()));
+        }
+        // the version check: a Paper server cannot ask during the login as a Fabric server does, so it asks once the
+        // client's channels are known (a second later, when all of them are)
+        Bukkit.getScheduler().runTaskLater(this, () -> askVersion(player), 20L);
+    }
+
+    /** A client of the mod that does not know the question is older than protocol 26: it cannot work with this server. */
+    private void askVersion(Player player) {
+        if (!player.isOnline()) {
+            return;
+        }
+        if (player.getListeningPluginChannels().contains(Packets.HELLO.toString())) {
+            send(player, Packets.HELLO, out -> out.writeVarInt(ProtocolCheck.PROTOCOL_VERSION));
+        } else {
+            ProtocolCheck.problem(ProtocolCheck.PROTOCOL_VERSION, ProtocolCheck.UNKNOWN)
+                    .ifPresent(message -> player.kick(net.kyori.adventure.text.Component.text(message)));
+        }
     }
 
     // ---- receiving ----
@@ -456,6 +562,343 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
             String name = buf.readString(Packets.MAX_STRING);
             send(player, Packets.CHAT_LOG, out -> Packets.writeChatLog(out, name, chat.of(name)));
         });
+        on(Packets.HELLO, (player, buf) -> {
+            int client = buf.readableBytes() > 0 ? buf.readVarInt() : ProtocolCheck.UNKNOWN;
+            ProtocolCheck.problem(ProtocolCheck.PROTOCOL_VERSION, client)
+                    .ifPresent(message -> player.kick(net.kyori.adventure.text.Component.text(message)));
+        });
+        registerItemHandlers();
+        registerRuleHandlers();
+    }
+
+    /** Deleted items, resets, names, copies, promised amounts, handing over, new required amounts, activity, the feed. */
+    private void registerItemHandlers() {
+        on(Packets.REMOVE_ITEM, (player, buf) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            String itemId = buf.readString(Packets.MAX_STRING);
+            registry.get(name).ifPresent(project -> {
+                if (project.removeItem(itemId)) {
+                    record(project, player.getUniqueId(), History.Kind.ITEM_REMOVED, itemId, null, 0);
+                    broadcastProject(project);
+                    broadcastRemoved(project);
+                }
+            });
+        });
+        on(Packets.RESTORE_ITEM, (player, buf) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            String itemId = buf.readString(Packets.MAX_STRING);
+            registry.get(name).ifPresent(project -> {
+                if (project.restoreItem(itemId)) {
+                    record(project, player.getUniqueId(), History.Kind.ITEM_RESTORED, itemId, null, 0);
+                    broadcastProject(project);
+                    broadcastRemoved(project);
+                }
+            });
+        });
+        on(Packets.RESET_CLAIMS, (player, buf) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            String itemId = buf.readString(Packets.MAX_STRING);
+            UUID who = buf.readBoolean() ? buf.readUuid() : null;
+            registry.get(name).ifPresent(project -> {
+                if (who != null || itemId.isEmpty()) {
+                    int changed = who != null ? project.clearPlayer(who) : project.clearAllAssignments();
+                    if (changed > 0) {
+                        record(project, player.getUniqueId(), History.Kind.RESET_CLAIMS, "", who, changed);
+                        broadcastProject(project);
+                    }
+                    return;
+                }
+                Entry item = project.items().get(itemId);
+                if (item != null && item.clearAssignments()) {
+                    record(project, player.getUniqueId(), History.Kind.RESET_CLAIMS, itemId, null, 1);
+                    broadcastItem(project, itemId);
+                }
+            });
+        });
+        on(Packets.RENAME, (player, buf) -> {
+            String from = buf.readString(Packets.MAX_STRING);
+            String to = buf.readString(Packets.MAX_STRING);
+            ProjectRegistry.Change result = registry.rename(from, to);
+            if (result != ProjectRegistry.Change.OK) {
+                actionFailed(player, to, changeReason(result));
+                return;
+            }
+            registry.get(to).ifPresent(project -> {
+                record(project, player.getUniqueId(), History.Kind.RENAMED, "", null, 0);
+                broadcast(Packets.PROJECT_DELETED, out -> out.writeString(from, Packets.MAX_STRING));
+                broadcastProject(project);
+                if (!project.tasks().isEmpty()) {
+                    broadcastTasks(project);
+                }
+            });
+        });
+        on(Packets.CLONE, (player, buf) -> {
+            String from = buf.readString(Packets.MAX_STRING);
+            String to = buf.readString(Packets.MAX_STRING);
+            boolean keepClaims = buf.readBoolean();
+            ProjectRegistry.Change result = registry.copy(from, to, keepClaims);
+            if (result != ProjectRegistry.Change.OK) {
+                actionFailed(player, to, changeReason(result));
+                return;
+            }
+            registry.get(to).ifPresent(project -> {
+                record(project, player.getUniqueId(), History.Kind.CLONED, "", null, project.items().size());
+                broadcastProject(project);
+                if (!project.tasks().isEmpty()) {
+                    broadcastTasks(project);
+                }
+            });
+        });
+        on(Packets.SET_TARGETS, (player, buf) -> {
+            Packets.Targets targets = Packets.readTargets(buf);
+            registry.get(targets.project()).ifPresent(project -> {
+                Entry entry = project.items().get(targets.itemId());
+                if (entry == null) {
+                    return;
+                }
+                boolean changed = false;
+                for (UUID who : new ArrayList<>(entry.targets().keySet())) {
+                    if (!targets.targets().containsKey(who)) {
+                        changed |= project.setTarget(who, targets.itemId(), 0);
+                    }
+                }
+                for (Map.Entry<UUID, Integer> t : targets.targets().entrySet()) {
+                    changed |= project.setTarget(t.getKey(), targets.itemId(), t.getValue());
+                }
+                if (changed) {
+                    UUID single = targets.targets().size() == 1 ? targets.targets().keySet().iterator().next() : null;
+                    int value = single != null ? targets.targets().get(single) : targets.targets().size();
+                    record(project, player.getUniqueId(), History.Kind.TARGET, targets.itemId(), single, value);
+                    broadcastItem(project, targets.itemId());
+                }
+            });
+        });
+        on(Packets.TRANSFER, (player, buf) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            String itemId = buf.readString(Packets.MAX_STRING);
+            UUID from = buf.readUuid();
+            UUID to = buf.readUuid();
+            if (!names.containsKey(to)) {
+                player.sendActionBar(net.kyori.adventure.text.Component.translatable("litematica_materialshare.unknown.player"));
+                return;
+            }
+            registry.get(name).ifPresent(project -> {
+                if (project.transfer(itemId, from, to)) {
+                    record(project, player.getUniqueId(), History.Kind.TRANSFER, itemId, to, 0);
+                    broadcastItem(project, itemId);
+                }
+            });
+        });
+        on(Packets.UPDATE_REQUIRED, (player, buf) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            int n = Math.min(buf.readVarInt(), Project.MAX_ITEMS);
+            Map<String, Integer> required = new HashMap<>();
+            for (int i = 0; i < n; i++) {
+                required.put(buf.readString(Packets.MAX_STRING), buf.readVarInt());
+            }
+            registry.get(name).ifPresent(project -> {
+                Project.Update update = project.updateRequired(required);
+                if (update.added() + update.changed() > 0) {
+                    record(project, player.getUniqueId(), History.Kind.UPDATED, "", null, update.added() + update.changed());
+                    broadcastProject(project);
+                }
+            });
+        });
+        on(Packets.ACTIVITY_REQUEST, (player, buf) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            if (!tooSoon(player, "activity", 1000)) {
+                registry.get(name).ifPresent(project -> send(player, Packets.ACTIVITY, out -> Packets.writeActivity(out, project)));
+            }
+        });
+        on(Packets.FEED_REQUEST, (player, buf) -> {
+            if (tooSoon(player, "feed", 2000)) {
+                return;
+            }
+            List<Packets.FeedEntry> all = new ArrayList<>();
+            for (Project p : registry.all()) {
+                for (History.Event e : p.history().events()) {
+                    all.add(new Packets.FeedEntry(p.name(), e));
+                }
+            }
+            all.sort((a, b) -> Long.compare(b.event().time(), a.event().time()));
+            List<Packets.FeedEntry> latest = all.subList(0, Math.min(all.size(), Packets.FEED_MAX));
+            send(player, Packets.FEED, out -> Packets.writeFeed(out, latest));
+        });
+    }
+
+    /** Release rules (days without activity, deadlines) and where the others are (for the 3D preview). */
+    private void registerRuleHandlers() {
+        on(Packets.IDLE_DAYS, (player, buf) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            int days = Math.max(-1, Math.min(365, buf.readVarInt() - 1));
+            registry.get(name).ifPresent(project -> {
+                if (days < 0) {
+                    idleDays.remove(name);
+                } else {
+                    idleDays.put(name, days);
+                }
+                dirty = true;
+                broadcastRules(project);
+            });
+        });
+        on(Packets.DEADLINE, (player, buf) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            String item = buf.readString(Packets.MAX_STRING);
+            UUID who = buf.readUuid();
+            long at = buf.readVarLong();
+            registry.get(name).ifPresent(project -> {
+                Entry entry = project.items().get(item);
+                if (entry == null || !entry.claims().containsKey(who)) {
+                    return;
+                }
+                Map<String, Long> map = deadlines.computeIfAbsent(name, k -> new LinkedHashMap<>());
+                if (at <= 0) {
+                    map.remove(Release.key(item, who));
+                } else if (map.size() < Project.MAX_ITEMS) {
+                    map.put(Release.key(item, who), at);
+                }
+                dirty = true;
+                broadcastRules(project);
+            });
+        });
+        on(Packets.WATCH_POSITIONS, (player, buf) -> {
+            if (buf.readBoolean()) {
+                watchers.add(player.getUniqueId());
+            } else {
+                watchers.remove(player.getUniqueId());
+            }
+        });
+    }
+
+    /** True (and nothing to do) when the player asked for the same thing less than {@code ms} ago. */
+    private boolean tooSoon(Player player, String what, long ms) {
+        long now = System.currentTimeMillis();
+        Long last = lastAsked.put(what + player.getUniqueId(), now);
+        if (last != null && now - last < ms) {
+            lastAsked.put(what + player.getUniqueId(), last);
+            return true;
+        }
+        return false;
+    }
+
+    private void actionFailed(Player player, String name, int reason) {
+        send(player, Packets.ACTION_FAILED, out -> {
+            out.writeVarInt(reason);
+            out.writeString(name.length() > Packets.MAX_STRING ? name.substring(0, Packets.MAX_STRING) : name, Packets.MAX_STRING);
+        });
+    }
+
+    private static int changeReason(ProjectRegistry.Change change) {
+        return switch (change) {
+            case NAME_TAKEN -> Packets.FAIL_NAME_TAKEN;
+            case TOO_MANY -> Packets.FAIL_TOO_MANY;
+            case BAD_NAME -> Packets.FAIL_BAD_NAME_PROJECT;
+            default -> Packets.FAIL_NOT_FOUND;
+        };
+    }
+
+    // ---- every second: progress records, where the others are; every minute: finish estimates, releases ----
+
+    private void everySecond() {
+        seconds++;
+        long now = System.currentTimeMillis();
+        boolean changed = false;
+        for (Project project : registry.all()) {
+            if (!project.archived()) {
+                changed |= timelines.computeIfAbsent(project.name(), k -> new Timeline()).sample(project, now);
+            }
+        }
+        if (changed) {
+            var it = timelines.keySet().iterator();
+            while (timelines.size() > MAX_TIMELINES && it.hasNext()) {
+                if (registry.get(it.next()).isEmpty()) {
+                    it.remove();
+                }
+            }
+            dirty = true;
+        }
+        if (!watchers.isEmpty()) {
+            sendPositions();
+        }
+        if (seconds % 60 == 1) {
+            updateEta(now);
+            releaseStale(now);
+        }
+    }
+
+    private List<Packets.EtaEntry> etaList() {
+        List<Packets.EtaEntry> out = new ArrayList<>();
+        lastEta.forEach((name, guess) -> out.add(new Packets.EtaEntry(name, guess)));
+        return out;
+    }
+
+    /** The expected day of completion of every project, sent when one of them moved (by an hour or more, or its pace). */
+    private void updateEta(long now) {
+        boolean changed = lastEta.keySet().removeIf(name -> registry.get(name).isEmpty());
+        for (Project project : registry.all()) {
+            Eta.Guess guess = project.archived() ? Eta.Guess.NONE : Eta.of(project, timelines.get(project.name()), now);
+            Eta.Guess before = lastEta.get(project.name());
+            if (before == null || before.perDay() != guess.perDay() || Math.abs(before.at() - guess.at()) > 3_600_000L) {
+                lastEta.put(project.name(), guess);
+                changed = true;
+            }
+        }
+        if (changed) {
+            List<Packets.EtaEntry> list = etaList();
+            broadcast(Packets.ETA, out -> Packets.writeEta(out, list));
+        }
+    }
+
+    /** Drops assignments of people idle for too long, or past their deadline, where they collected nothing yet. */
+    private void releaseStale(long now) {
+        for (Project project : registry.all()) {
+            if (project.archived()) {
+                continue;
+            }
+            int days = idleDays.getOrDefault(project.name(), releaseIdleDays);
+            var drops = Release.due(project, days, deadlines.getOrDefault(project.name(), Map.of()), now);
+            if (drops.isEmpty()) {
+                continue;
+            }
+            for (Release.Drop drop : drops) {
+                if (project.setClaim(drop.who(), drop.item(), false)) {
+                    record(project, null, History.Kind.AUTO_RELEASED, drop.item(), drop.who(), drop.days());
+                }
+                if (deadlines.containsKey(project.name())) {
+                    deadlines.get(project.name()).remove(Release.key(drop.item(), drop.who()));
+                }
+            }
+            dirty = true;
+            broadcastProject(project);
+            broadcastRules(project);
+        }
+    }
+
+    private Packets.ReleaseRules rulesOf(Project project) {
+        return new Packets.ReleaseRules(project.name(), idleDays.getOrDefault(project.name(), -1), releaseIdleDays,
+                deadlines.getOrDefault(project.name(), Map.of()));
+    }
+
+    private void broadcastRules(Project project) {
+        Packets.ReleaseRules rules = rulesOf(project);
+        broadcast(Packets.RELEASE_RULES, out -> Packets.writeReleaseRules(out, rules));
+    }
+
+    /** To each player with the 3D preview open: where the others of the same world (with this mod) are. */
+    private void sendPositions() {
+        watchers.removeIf(id -> Bukkit.getPlayer(id) == null);
+        for (UUID id : watchers) {
+            Player watcher = Bukkit.getPlayer(id);
+            List<Packets.Position> list = new ArrayList<>();
+            for (Player other : watcher.getWorld().getPlayers()) {
+                if (other != watcher && other.getGameMode() != org.bukkit.GameMode.SPECTATOR
+                        && other.getListeningPluginChannels().contains(Packets.SNAPSHOT.toString())) {
+                    org.bukkit.Location at = other.getLocation();
+                    list.add(new Packets.Position(other.getUniqueId(), at.getX(), at.getY(), at.getZ()));
+                }
+            }
+            send(watcher, Packets.POSITIONS, out -> Packets.writePositions(out, list));
+        }
     }
 
     private interface Edit {
@@ -524,11 +967,23 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
         List<Project> all = new ArrayList<>(registry.all());
         out.writeVarInt(all.size());
         for (Project p : all) {
-            Packets.writeProject(out, p);
-            Packets.writeHistory(out, p.name(), p.history().latestFirst());
-            Packets.writeSurplus(out, p);
-            Packets.writeTasks(out, p);
-            Packets.writeChatLog(out, p.name(), chat.of(p.name()));
+            writeRecord(out, p, true);
+        }
+        out.writeVarInt(lastSeen.size());
+        lastSeen.forEach((who, t) -> {
+            out.writeUuid(who);
+            out.writeLong(t);
+        });
+        List<ProjectRegistry.Trashed> trash = registry.trashed();
+        out.writeVarInt(trash.size());
+        for (ProjectRegistry.Trashed t : trash) {
+            out.writeLong(t.id());
+            out.writeLong(t.time());
+            out.writeBoolean(t.by() != null);
+            if (t.by() != null) {
+                out.writeUuid(t.by());
+            }
+            writeRecord(out, t.project(), false);
         }
         try {
             Files.createDirectories(getDataFolder().toPath());
@@ -541,6 +996,27 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
         }
     }
 
+    /** One project. {@code live}: one of the registry (a project in the trash keeps no chat, record or rules of its own). */
+    private void writeRecord(PacketByteBuf out, Project p, boolean live) {
+        Packets.writeProject(out, p);
+        Packets.writeHistory(out, p.name(), p.history().latestFirst());
+        Packets.writeSurplus(out, p);
+        Packets.writeTasks(out, p);
+        Packets.writeChatLog(out, p.name(), live ? chat.of(p.name()) : List.of());
+        // from 2 on: deleted items that can be brought back, the progress record, the release rules
+        out.writeVarInt(p.removed().size());
+        p.removed().forEach((itemId, entry) -> Packets.writeItem(out, p.name(), itemId, entry));
+        Timeline timeline = live ? timelines.get(p.name()) : null;
+        Packets.writeTimeline(out, p.name(), timeline == null ? List.of() : timeline.points());
+        out.writeVarInt((live ? idleDays.getOrDefault(p.name(), -1) : -1) + 1);
+        Map<String, Long> times = live ? deadlines.getOrDefault(p.name(), Map.of()) : Map.of();
+        out.writeVarInt(times.size());
+        times.forEach((key, at) -> {
+            out.writeString(key, Packets.MAX_STRING);
+            out.writeVarLong(at);
+        });
+    }
+
     private void load() {
         if (!Files.isRegularFile(dataFile())) {
             return;
@@ -548,26 +1024,76 @@ public final class MaterialSharePaper extends JavaPlugin implements Listener, Pl
         try {
             PacketByteBuf in = new PacketByteBuf(Files.readAllBytes(dataFile()));
             int version = in.readVarInt();
-            if (version != SAVE_VERSION) {
+            if (version < 1 || version > SAVE_VERSION) {
                 getLogger().warning("Unknown save version " + version + "; starting empty (the file is kept).");
                 return;
             }
             names.putAll(Packets.readNames(in));
             int n = in.readVarInt();
             for (int i = 0; i < n; i++) {
-                Project read = Packets.readProject(in);
-                Project project = registry.getOrCreate(read.name());
-                copy(read, project);
-                List<History.Event> events = new ArrayList<>(Packets.readHistory(in).events());
-                java.util.Collections.reverse(events);
-                events.forEach(project.history()::add);
-                Packets.readSurplus(in).offers().forEach(o -> project.setSurplus(o.player(), o.itemId(), o.count()));
-                project.tasks().load(Packets.readTasks(in).cards());
-                Packets.readChatLog(in).messages().forEach(m -> chat.add(project.name(), m));
+                readRecord(in, version, true);
+            }
+            if (version >= 2) {
+                int seen = in.readVarInt();
+                for (int i = 0; i < seen; i++) {
+                    lastSeen.put(in.readUuid(), in.readLong());
+                }
+                int trashed = in.readVarInt();
+                for (int i = 0; i < trashed; i++) {
+                    long id = in.readLong();
+                    long time = in.readLong();
+                    UUID by = in.readBoolean() ? in.readUuid() : null;
+                    registry.addTrashed(new ProjectRegistry.Trashed(id, time, by, readRecord(in, version, false)));
+                }
             }
         } catch (IOException | RuntimeException e) {
             getLogger().severe("Could not read the saved projects (the file is kept): " + e);
         }
+    }
+
+    /** Reads one project: into the registry ({@code live}) or as a project of the trash. */
+    private Project readRecord(PacketByteBuf in, int version, boolean live) {
+        Project read = Packets.readProject(in);
+        Project project = live ? registry.getOrCreate(read.name()) : new Project(read.name());
+        copy(read, project);
+        List<History.Event> events = new ArrayList<>(Packets.readHistory(in).events());
+        java.util.Collections.reverse(events);
+        events.forEach(project.history()::add);
+        Packets.readSurplus(in).offers().forEach(o -> project.setSurplus(o.player(), o.itemId(), o.count()));
+        project.tasks().load(Packets.readTasks(in).cards());
+        List<ProjectChat.Message> messages = Packets.readChatLog(in).messages();
+        if (live) {
+            messages.forEach(m -> chat.add(project.name(), m));
+        }
+        if (version < 2) {
+            return project;
+        }
+        int removed = in.readVarInt();
+        for (int i = 0; i < removed; i++) {
+            Packets.ItemUpdate gone = Packets.readItem(in);
+            project.removed().put(gone.itemId(), gone.entry());
+        }
+        List<Timeline.Point> points = Packets.readTimeline(in).points();
+        int days = in.readVarInt() - 1;
+        int times = in.readVarInt();
+        Map<String, Long> map = new LinkedHashMap<>();
+        for (int i = 0; i < times; i++) {
+            map.put(in.readString(Packets.MAX_STRING), in.readVarLong());
+        }
+        if (live) {
+            if (!points.isEmpty()) {
+                Timeline timeline = new Timeline();
+                points.forEach(timeline::add);
+                timelines.put(project.name(), timeline);
+            }
+            if (days >= 0) {
+                idleDays.put(project.name(), days);
+            }
+            if (!map.isEmpty()) {
+                deadlines.put(project.name(), map);
+            }
+        }
+        return project;
     }
 
     /** Puts what a read project holds into the registry's project of that name. */

@@ -57,7 +57,7 @@ public class HelpScreen extends NeoScreen implements NoWheelClick {
      * {@link dev.materialshare.common.ProtocolCheck#PROTOCOL_VERSION}; a test fails until the pages were reviewed
      * (and new pages or pictures added) and this number is raised to match.
      */
-    static final int REVIEWED_PROTOCOL = 25;
+    static final int REVIEWED_PROTOCOL = 26;
 
     private static final int NAV_Y = 28;
     private static final int TOP = 54;

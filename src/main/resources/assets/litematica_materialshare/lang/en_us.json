@@ -1072,5 +1072,5 @@
   "litematica_materialshare.deadline.help": "When the deadline passes and the person collected nothing, the server takes the item off them (checked every minute). Anyone who collected some keeps it",
   "litematica_materialshare.deadline.empty": "Nobody collects this item",
   "litematica_materialshare.paper.limited": "Not on this server (Paper): it needs the world",
-  "litematica_materialshare.paper.notice": "This server runs the Paper relay plugin: assignments, counts, history, spare items, work cards and the chat work. Storage, placed counts, zones, sharing between projects, the web page, the replay and the like do not"
+  "litematica_materialshare.paper.notice": "This server runs the Paper relay plugin: assignments, counts, history, spare items, work cards, the chat, finish estimates, releasing idle assignments and where the others are work. Storage, placed counts, zones, sharing between projects, the web page, the replay and the like do not"
 }

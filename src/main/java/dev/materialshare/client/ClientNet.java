@@ -50,7 +50,7 @@ public final class ClientNet implements ClientModInitializer {
                     return CompletableFuture.completedFuture(reply);
                 });
 
-        dev.materialshare.McClientNet.receive(Packets.SNAPSHOT, (client, handler, buf, sender) -> {
+        receive(Packets.SNAPSHOT, (client, handler, buf, sender) -> {
             int n = buf.readVarInt();
             List<Project> projects = new ArrayList<>();
             for (int i = 0; i < n; i++) {
@@ -59,33 +59,33 @@ public final class ClientNet implements ClientModInitializer {
             client.execute(() -> ClientProjectCache.replaceAll(projects));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.PROJECT_CHANGED, (client, handler, buf, sender) -> {
+        receive(Packets.PROJECT_CHANGED, (client, handler, buf, sender) -> {
             Project project = Packets.readProject(buf);
             client.execute(() -> ClientProjectCache.put(project));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.ITEM_CHANGED, (client, handler, buf, sender) -> {
+        receive(Packets.ITEM_CHANGED, (client, handler, buf, sender) -> {
             Packets.ItemUpdate update = Packets.readItem(buf);
             client.execute(() -> ClientProjectCache.putItem(update));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.PROJECT_DELETED, (client, handler, buf, sender) -> {
+        receive(Packets.PROJECT_DELETED, (client, handler, buf, sender) -> {
             String name = buf.readString(Packets.MAX_STRING);
             client.execute(() -> ClientProjectCache.remove(name));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.PLAYER_NAMES, (client, handler, buf, sender) -> {
+        receive(Packets.PLAYER_NAMES, (client, handler, buf, sender) -> {
             Map<UUID, String> names = Packets.readNames(buf);
             client.execute(() -> ClientProjectCache.setNames(names));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.CREATE_FAILED, (client, handler, buf, sender) -> {
+        receive(Packets.CREATE_FAILED, (client, handler, buf, sender) -> {
             String name = buf.readString(Packets.MAX_STRING);
             int reason = buf.readVarInt();
             client.execute(() -> ProjectNames.onCreateFailed(name, reason));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.LOOKUP_RESULT, (client, handler, buf, sender) -> {
+        receive(Packets.LOOKUP_RESULT, (client, handler, buf, sender) -> {
             String name = buf.readString(Packets.MAX_STRING);
             boolean found = buf.readBoolean();
             client.execute(() -> {
@@ -98,12 +98,12 @@ public final class ClientNet implements ClientModInitializer {
             });
         });
 
-        dev.materialshare.McClientNet.receive(Packets.TRASH_LIST, (client, handler, buf, sender) -> {
+        receive(Packets.TRASH_LIST, (client, handler, buf, sender) -> {
             var list = Packets.readTrash(buf);
             client.execute(() -> ClientProjectCache.setTrash(list));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.TRASH_FAILED, (client, handler, buf, sender) -> {
+        receive(Packets.TRASH_FAILED, (client, handler, buf, sender) -> {
             int reason = buf.readVarInt();
             String name = buf.readString(Packets.MAX_STRING);
             client.execute(() -> InfoUtils.showGuiMessage(Message.MessageType.ERROR,
@@ -115,12 +115,12 @@ public final class ClientNet implements ClientModInitializer {
                     }, UiText.escapeFormat(name))));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.FEED, (client, handler, buf, sender) -> {
+        receive(Packets.FEED, (client, handler, buf, sender) -> {
             var feed = Packets.readFeed(buf);
             client.execute(() -> ClientProjectCache.setFeed(feed));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.ACTION_FAILED, (client, handler, buf, sender) -> {
+        receive(Packets.ACTION_FAILED, (client, handler, buf, sender) -> {
             int reason = buf.readVarInt();
             String name = buf.readString(Packets.MAX_STRING);
             client.execute(() -> InfoUtils.showGuiMessage(Message.MessageType.ERROR,
@@ -132,102 +132,135 @@ public final class ClientNet implements ClientModInitializer {
                     }, UiText.escapeFormat(name))));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.SURPLUS, (client, handler, buf, sender) -> {
+        receive(Packets.SURPLUS, (client, handler, buf, sender) -> {
             Packets.SurplusList list = Packets.readSurplus(buf);
             client.execute(() -> ClientProjectCache.setSurplus(list));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.SERVER_LIMITS, (client, handler, buf, sender) -> {
+        receive(Packets.SERVER_LIMITS, (client, handler, buf, sender) -> {
             var list = Packets.readServerLimits(buf);
             client.execute(() -> ClientExtras.setLimits(list));
         });
-        dev.materialshare.McClientNet.receive(Packets.ETA, (client, handler, buf, sender) -> {
+        // a Paper server cannot ask during the login: it asks once the channels are known, the answer is our version
+        receive(Packets.HELLO, (client, handler, buf, sender) -> client.execute(() -> {
+            PacketByteBuf out = PacketByteBufs.create();
+            out.writeVarInt(dev.materialshare.common.ProtocolCheck.PROTOCOL_VERSION);
+            dev.materialshare.McClientNet.send(Packets.HELLO, out);
+        }));
+        receive(Packets.ETA, (client, handler, buf, sender) -> {
             var list = Packets.readEta(buf);
             client.execute(() -> ClientExtras.setEta(list));
         });
-        dev.materialshare.McClientNet.receive(Packets.RELEASE_RULES, (client, handler, buf, sender) -> {
+        receive(Packets.RELEASE_RULES, (client, handler, buf, sender) -> {
             var rules = Packets.readReleaseRules(buf);
             client.execute(() -> ClientExtras.setRules(rules));
         });
-        dev.materialshare.McClientNet.receive(Packets.POSITIONS, (client, handler, buf, sender) -> {
+        receive(Packets.POSITIONS, (client, handler, buf, sender) -> {
             var list = Packets.readPositions(buf);
             client.execute(() -> ClientExtras.setPositions(list));
         });
-        dev.materialshare.McClientNet.receive(Packets.CHAT, (client, handler, buf, sender) -> {
+        receive(Packets.CHAT, (client, handler, buf, sender) -> {
             var line = Packets.readChat(buf);
             client.execute(() -> ProjectChatView.onChat(line));
         });
-        dev.materialshare.McClientNet.receive(Packets.CHAT_LOG, (client, handler, buf, sender) -> {
+        receive(Packets.CHAT_LOG, (client, handler, buf, sender) -> {
             var log = Packets.readChatLog(buf);
             client.execute(() -> ProjectChatView.onLog(log));
         });
-        dev.materialshare.McClientNet.receive(Packets.WELCOME, (client, handler, buf, sender) -> {
+        receive(Packets.WELCOME, (client, handler, buf, sender) -> {
             var data = Packets.readWelcome(buf);
             client.execute(() -> ProjectChatView.onWelcome(data));
         });
-        dev.materialshare.McClientNet.receive(Packets.TIMELINE, (client, handler, buf, sender) -> {
+        receive(Packets.TIMELINE, (client, handler, buf, sender) -> {
             var data = Packets.readTimeline(buf);
             client.execute(() -> ClientProjectCache.setTimeline(data));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.PLACED, (client, handler, buf, sender) -> {
+        receive(Packets.PLACED, (client, handler, buf, sender) -> {
             var data = Packets.readPlaced(buf);
             client.execute(() -> ClientProjectCache.setPlaced(data));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.TRADES, (client, handler, buf, sender) -> {
+        receive(Packets.TRADES, (client, handler, buf, sender) -> {
             var list = Packets.readTrades(buf);
             client.execute(() -> ClientProjectCache.setTrades(list));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.STORAGE, (client, handler, buf, sender) -> {
+        receive(Packets.STORAGE, (client, handler, buf, sender) -> {
             Packets.StorageData data = Packets.readStorage(buf);
             client.execute(() -> ClientProjectCache.setStorage(data));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.WEB_LINK, (client, handler, buf, sender) -> {
+        receive(Packets.WEB_LINK, (client, handler, buf, sender) -> {
             Packets.WebLink link = Packets.readWebLink(buf);
             client.execute(() -> ClientCommands.onWebLink(link));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.FOUND, (client, handler, buf, sender) -> {
+        receive(Packets.FOUND, (client, handler, buf, sender) -> {
             Packets.Found found = Packets.readFound(buf);
             client.execute(() -> Pickup.onFound(found));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.TASKS, (client, handler, buf, sender) -> {
+        receive(Packets.TASKS, (client, handler, buf, sender) -> {
             Packets.TaskList list = Packets.readTasks(buf);
             client.execute(() -> ClientProjectCache.setTasks(list));
         });
-        dev.materialshare.McClientNet.receive(Packets.ZONES, (client, handler, buf, sender) -> {
+        receive(Packets.ZONES, (client, handler, buf, sender) -> {
             Packets.ZoneList list = Packets.readZones(buf);
             client.execute(() -> ClientProjectCache.setZones(list));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.ENDER, (client, handler, buf, sender) -> {
+        receive(Packets.ENDER, (client, handler, buf, sender) -> {
             Map<String, Integer> counts = Packets.readCounts(buf);
             client.execute(() -> ClientProjectCache.setEnder(counts));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.ACTIVITY, (client, handler, buf, sender) -> {
+        receive(Packets.ACTIVITY, (client, handler, buf, sender) -> {
             Packets.ActivityData data = Packets.readActivity(buf);
             client.execute(() -> ClientProjectCache.setActivity(data));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.REMOVED_ITEMS, (client, handler, buf, sender) -> {
+        receive(Packets.REMOVED_ITEMS, (client, handler, buf, sender) -> {
             Packets.RemovedList list = Packets.readRemoved(buf);
             client.execute(() -> ClientProjectCache.setRemoved(list));
         });
 
-        dev.materialshare.McClientNet.receive(Packets.HISTORY, (client, handler, buf, sender) -> {
+        receive(Packets.HISTORY, (client, handler, buf, sender) -> {
             Packets.HistoryReply reply = Packets.readHistory(buf);
             client.execute(() -> ClientProjectCache.setHistory(reply));
         });
 
+        registerParts();
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            PARTS.clear();
             ClientProjectCache.clear();
             Undo.clear();
         }));
+    }
+
+    /** Every receiver by channel, so a packet that came in pieces ({@link Packets#PART}) reaches its own. */
+    private static final java.util.Map<String, dev.materialshare.McClientNet.Receiver> RECEIVERS = new java.util.HashMap<>();
+    private static final dev.materialshare.common.Parts PARTS = new dev.materialshare.common.Parts();
+
+    private static void receive(net.minecraft.util.Identifier channel, dev.materialshare.McClientNet.Receiver receiver) {
+        RECEIVERS.put(channel.toString(), receiver);
+        dev.materialshare.McClientNet.receive(channel, receiver);
+    }
+
+    /** A Paper server sends a packet longer than a plugin message may be in pieces: put together, it goes on as if whole. */
+    private static void registerParts() {
+        dev.materialshare.McClientNet.receive(Packets.PART, (client, handler, buf, sender) -> {
+            dev.materialshare.common.Parts.Part part = Packets.readPart(buf);
+            dev.materialshare.McClientNet.Receiver receiver = RECEIVERS.get(part.channel());
+            if (receiver == null) {
+                return;
+            }
+            PARTS.add(part).ifPresent(whole -> {
+                PacketByteBuf packet = PacketByteBufs.create();
+                packet.writeBytes(whole);
+                receiver.receive(client, handler, packet, sender);
+            });
+        });
     }
 
     /** Items per CREATE packet; the server accepts at most 32767 bytes per client payload. */

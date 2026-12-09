@@ -28,6 +28,7 @@ class PacketBytesTest {
     static final long[] VARLONGS = {0L, 300L, Long.MAX_VALUE, -1L};
     static final History.Event EVENT = new History.Event(1234L, A, History.Kind.COLLECTED, "minecraft:stone", B, 42);
     static final History.Event BULK = new History.Event(2000L, B, History.Kind.BULK, "", null, 7);
+    static final Parts.Part PART = new Parts.Part("litematica_materialshare:project", 7, 1, 3, new byte[] {0, 1, -1, 127, -128});
     static final ProjectChat.Message CHAT = new ProjectChat.Message(1700000000000L, A, "こんにちは、石を集めます");
 
     static Project sample() {
@@ -74,6 +75,7 @@ class PacketBytesTest {
         Packets.writeChat(buf, p.name(), CHAT);
         Packets.writeSurplus(buf, p);
         Packets.writeServerLimits(buf, List.of("storage", "web"));
+        Packets.writePart(buf, PART);
     }
 
     static String hex(byte[] bytes) {
@@ -130,6 +132,10 @@ class PacketBytesTest {
         assertEquals(CHAT, Packets.readChat(buf).message());
         Packets.readSurplus(buf);
         assertEquals(List.of("storage", "web"), Packets.readServerLimits(buf));
+        Parts.Part part = Packets.readPart(buf);
+        assertEquals(PART.channel(), part.channel());
+        assertEquals(List.of(7, 1, 3), List.of(part.id(), part.index(), part.count()));
+        assertArrayEquals(PART.bytes(), part.bytes());
         assertEquals(0, buf.readableBytes());
     }
 }
