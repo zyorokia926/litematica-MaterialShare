@@ -30,6 +30,9 @@ tasks.register('copyCommon', Sync) {
         exclude 'dev/materialshare/common/ModRequirements.java'
     }
     into commonSrc
+    // Paper does not load classes of net.minecraft from a plugin: the stand-ins live in dev.materialshare.paper.mc
+    filter { line -> line.replace('net.minecraft.network.PacketByteBuf', 'dev.materialshare.paper.mc.PacketByteBuf')
+            .replace('net.minecraft.util.Identifier', 'dev.materialshare.paper.mc.Identifier') }
 }
 tasks.named('compileJava') { dependsOn 'copyCommon' }
 

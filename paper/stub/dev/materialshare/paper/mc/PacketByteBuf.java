@@ -1,4 +1,4 @@
-package net.minecraft.network;
+package dev.materialshare.paper.mc;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;

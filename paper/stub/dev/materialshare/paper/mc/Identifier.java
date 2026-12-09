@@ -1,4 +1,4 @@
-package net.minecraft.util;
+package dev.materialshare.paper.mc;
 
 /** Stands in for Minecraft's resource names in the Paper plugin: "namespace:path", also the plugin channel name. */
 public final class Identifier {
