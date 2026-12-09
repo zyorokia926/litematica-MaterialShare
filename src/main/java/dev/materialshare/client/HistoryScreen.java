@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.util.math.MatrixStack;
 
 /** Who changed what in the project, newest first (the server keeps the last 100 edits). */
-public class HistoryScreen extends GuiBase implements NoWheelClick {
+public class HistoryScreen extends NeoScreen implements NoWheelClick {
     private static final int LINE_H = 12;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM/dd HH:mm").withZone(ZoneId.systemDefault());
 
@@ -66,7 +66,7 @@ public class HistoryScreen extends GuiBase implements NoWheelClick {
     public void initGui() {
         super.initGui();
         int backW = Lang.buttonWidth(this, Lang.t("common.back"), 60);
-        addButton(new ButtonGeneric(12, 28, backW, 20, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
+        addButton(new NeoButton(12, 28, backW, 20, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
         GuiTextFieldGeneric search = new GuiTextFieldGeneric(12 + backW + 8, 28, Math.max(80, Math.min(260, this.width - backW - 32)), 20,
                 this.textRenderer);
         search.setMaxLength(48);
@@ -89,11 +89,11 @@ public class HistoryScreen extends GuiBase implements NoWheelClick {
         if (pages > 1) {
             int navY = this.height - 28;
             if (current > 0) {
-                addButton(new ButtonGeneric(12, navY, navW(), 20, Lang.t("common.prev")),
+                addButton(new NeoButton(12, navY, navW(), 20, Lang.t("common.prev")),
                         (b, mb) -> openGui(new HistoryScreen(getParent(), project, current - 1, false, query)));
             }
             if (current < pages - 1) {
-                addButton(new ButtonGeneric(12 + navW() + 8, navY, navW(), 20, Lang.t("common.next")),
+                addButton(new NeoButton(12 + navW() + 8, navY, navW(), 20, Lang.t("common.next")),
                         (b, mb) -> openGui(new HistoryScreen(getParent(), project, current + 1, false, query)));
             }
         }
@@ -128,8 +128,8 @@ public class HistoryScreen extends GuiBase implements NoWheelClick {
             y += LINE_H;
         }
         if (pages > 1) {
-            drawStringWithShadow(matrices, Lang.t("common.page", shownPage + 1, pages), 12 + 2 * navW() + 16, this.height - 22,
-                    0xFFFFFFFF);
+            NeoWidgets.pageDots(matrices, this.textRenderer, 12 + 2 * navW() + 16, this.height - 18, shownPage, pages,
+                    this.width - 12 - (12 + 2 * navW() + 16));
         }
     }
 }

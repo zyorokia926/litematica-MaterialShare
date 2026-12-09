@@ -158,7 +158,7 @@ public final class RowOverlay {
             if (cell.contains(mx, my) && !cell.tooltip.isEmpty()) {
                 List<Text> lines = new ArrayList<>();
                 cell.tooltip.forEach(line -> lines.add(dev.materialshare.McCompat.literal(line)));
-                dev.materialshare.McClientCompat.tooltip(screen, matrices, UiText.tipLines(lines), mx, my);
+                NeoTooltip.drawOrdered(matrices, UiText.tipLines(lines), mx, my);
                 return true;
             }
         }
@@ -538,20 +538,18 @@ public final class RowOverlay {
 
     /** A button drawn from the vanilla widgets texture, with the vanilla hover colour. */
     private static void drawVanillaButton(WidgetBase row, MatrixStack matrices, Cell cell, boolean hover) {
-        int v = 46 + (hover ? 2 : 1) * 20;
-        int half = cell.w / 2;
-        dev.materialshare.McClientCompat.vanillaButton(matrices, cell.x, cell.y, cell.w, cell.h, hover);
-        int color = hover ? 0xFFFFFFA0 : 0xFFE0E0E0;
-        row.drawCenteredStringWithShadow(cell.x + cell.w / 2, cell.y + (cell.h - 8) / 2, color, cell.text, matrices);
+        MinecraftClient client = MinecraftClient.getInstance();
+        double scale = client.getWindow().getScaleFactor();
+        int mx = (int) (client.mouse.getX() / scale);
+        int my = (int) (client.mouse.getY() / scale);
+        NeoButton.chip(matrices, client.textRenderer, cell.x, cell.y, cell.w, cell.h, cell.text, hover, mx, my);
     }
 
     /** A thin bar under the total: grey track, blue while collecting, green when done. */
     private static void drawProgressBar(MatrixStack matrices, int x, int y, int width, double ratio, boolean done) {
-        dev.materialshare.McClientCompat.fill(matrices, x, y, x + width, y + 2, 0xFF3A3A3A);
-        int filled = (int) Math.round(width * Math.max(0.0, Math.min(1.0, ratio)));
-        if (filled > 0) {
-            dev.materialshare.McClientCompat.fill(matrices, x, y, x + filled, y + 2, done ? 0xFF55FF55 : 0xFF55AAFF);
-        }
+        dev.materialshare.NeoGfx.begin(matrices);
+        NeoWidgets.progress(x, y, width, 2, ratio, done);
+        dev.materialshare.NeoGfx.end();
     }
 
     private static Identifier skinOf(UUID id) {

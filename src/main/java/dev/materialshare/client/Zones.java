@@ -22,14 +22,14 @@ final class Zones {
     private Zones() {
     }
 
-    private static Optional<SchematicPlacement> placementOf(MaterialListBase list) {
+    static Optional<SchematicPlacement> placementOf(MaterialListBase list) {
         return list instanceof PlacementHolder holder && holder.materialshare$placement() != null
                 && holder.materialshare$placement().getSchematic() != null
                 ? Optional.of(holder.materialshare$placement()) : Optional.empty();
     }
 
     /** The sub-regions counted: the enabled ones, or only the part the selected project is about. */
-    private static List<String> regions(MaterialListBase list, SchematicPlacement placement) {
+    static List<String> regions(MaterialListBase list, SchematicPlacement placement) {
         Optional<String> part = Parts.scopeOf(list);
         List<String> names = new ArrayList<>();
         for (SubRegionPlacement region : placement.getAllSubRegionsPlacements()) {
@@ -41,13 +41,13 @@ final class Zones {
     }
 
     /** The lowest block of a sub-region (a negative size reaches downwards from its position). */
-    private static int minY(LitematicaSchematic schematic, String region) {
+    static int minY(LitematicaSchematic schematic, String region) {
         BlockPos pos = schematic.getSubRegionPosition(region);
         BlockPos size = schematic.getAreaSize(region);
         return size.getY() < 0 ? pos.getY() + size.getY() + 1 : pos.getY();
     }
 
-    private static int bottom(LitematicaSchematic schematic) {
+    static int bottom(LitematicaSchematic schematic) {
         int bottom = Integer.MAX_VALUE;
         for (String region : schematic.getAreaSizes().keySet()) {
             bottom = Math.min(bottom, minY(schematic, region));

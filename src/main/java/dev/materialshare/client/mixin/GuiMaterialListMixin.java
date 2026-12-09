@@ -163,7 +163,7 @@ public abstract class GuiMaterialListMixin
         }
         materialshare$titleRight = stopAt - TITLE_GAP;
         String mainLabel = mainLabels[Math.min(mainLevel, mainLabels.length - 1)];
-        ButtonGeneric button = new ButtonGeneric(mainX, mainY, mainW, mainY == TOP_Y ? TOP_H : 20, mainLabel);
+        ButtonGeneric button = new dev.materialshare.client.NeoButton(mainX, mainY, mainW, mainY == TOP_Y ? TOP_H : 20, mainLabel);
         if (!shared && !SyncmaticaCheck.isShared(list)) {
             // only a schematic that has been shared with Syncmatica can be shared here
             button.setEnabled(false);
@@ -182,7 +182,7 @@ public abstract class GuiMaterialListMixin
         int x = button.getX();
         if (!withTools && !shared && chosen.size() >= 2) {
             int trashW = chosen.get(1);
-            ButtonGeneric trash = new ButtonGeneric(x - BUTTON_GAP - trashW, TOP_Y, trashW, TOP_H, trashLabel);
+            ButtonGeneric trash = new dev.materialshare.client.NeoButton(x - BUTTON_GAP - trashW, TOP_Y, trashW, TOP_H, trashLabel);
             trash.setHoverStrings(UiText.tip(Lang.t("act.trash.tip")));
             gui.addButton(trash, (b, mouseButton) -> GuiBase.openGui(new TrashScreen(list, gui, 0, "")));
         }
@@ -190,7 +190,7 @@ public abstract class GuiMaterialListMixin
             int filterW = chosen.get(1);
             boolean compact = levelOf(options.get(1), filterW) > 0;
             x -= BUTTON_GAP + filterW;
-            ButtonGeneric filter = new ButtonGeneric(x, TOP_Y, filterW, TOP_H, ClientFilter.label(compact));
+            ButtonGeneric filter = new dev.materialshare.client.NeoButton(x, TOP_Y, filterW, TOP_H, ClientFilter.label(compact));
             ClientFilter.bind(filter, compact);
             gui.addButton(filter, (b, mouseButton) -> {
                 ClientFilter.cycle();
@@ -209,7 +209,7 @@ public abstract class GuiMaterialListMixin
         if (withTools && chosen.size() >= 3) {
             int undoW = chosen.get(2);
             x -= BUTTON_GAP + undoW;
-            ButtonGeneric undo = new ButtonGeneric(x, TOP_Y, undoW, TOP_H, undoLabel);
+            ButtonGeneric undo = new dev.materialshare.client.NeoButton(x, TOP_Y, undoW, TOP_H, undoLabel);
             undo.setHoverStrings(UiText.tip(Lang.t("list.undo.tip")));
             gui.addButton(undo, (b, mouseButton) -> Undo.undo());
         }

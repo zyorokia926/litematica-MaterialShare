@@ -16,7 +16,7 @@ import net.minecraft.client.util.math.MatrixStack;
  * buttons; when the screen is too narrow for them beside the text they go below it, so nothing overlaps or runs out of
  * its frame.
  */
-abstract class SearchListScreen<T> extends GuiBase implements NoWheelClick {
+abstract class SearchListScreen<T> extends NeoScreen implements NoWheelClick {
     private static final int LINE_H = 11;
     private static final int BUTTON_H = 20;
 
@@ -86,7 +86,7 @@ abstract class SearchListScreen<T> extends GuiBase implements NoWheelClick {
         int x = 12;
         int y = 28;
         int backW = Lang.buttonWidth(this, Lang.t("common.back"), 60);
-        addButton(new ButtonGeneric(x, y, backW, BUTTON_H, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
+        addButton(new NeoButton(x, y, backW, BUTTON_H, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
 
         GuiTextFieldGeneric search = new GuiTextFieldGeneric(x + backW + 8, y, Math.max(80, Math.min(260, this.width - backW - 32)),
                 BUTTON_H, this.textRenderer);
@@ -111,7 +111,7 @@ abstract class SearchListScreen<T> extends GuiBase implements NoWheelClick {
                 hx = x;
                 hy += 24;
             }
-            ButtonGeneric button = new ButtonGeneric(hx, hy, w, BUTTON_H, head.label);
+            ButtonGeneric button = new NeoButton(hx, hy, w, BUTTON_H, head.label);
             if (head.tip != null && !head.tip.isEmpty()) {
                 button.setHoverStrings(UiText.tip(head.tip));
             }
@@ -164,7 +164,7 @@ abstract class SearchListScreen<T> extends GuiBase implements NoWheelClick {
             int by = stacked ? rowY + LINE_H * 2 + 2 : rowY + 1;
             for (Act<T> act : acts) {
                 int w = Lang.buttonWidth(this, act.label, 40);
-                ButtonGeneric button = new ButtonGeneric(bx, by, w, BUTTON_H, act.label);
+                ButtonGeneric button = new NeoButton(bx, by, w, BUTTON_H, act.label);
                 if (act.tip != null && !act.tip.isEmpty()) {
                     button.setHoverStrings(UiText.tip(act.tip));
                 }
@@ -176,11 +176,11 @@ abstract class SearchListScreen<T> extends GuiBase implements NoWheelClick {
         if (pages > 1) {
             int navY = this.height - 28;
             if (current > 0) {
-                addButton(new ButtonGeneric(x, navY, navW(), BUTTON_H, Lang.t("common.prev")),
+                addButton(new NeoButton(x, navY, navW(), BUTTON_H, Lang.t("common.prev")),
                         (b, mb) -> openGui(reopen(current - 1, query)));
             }
             if (current < pages - 1) {
-                addButton(new ButtonGeneric(x + navW() + 8, navY, navW(), BUTTON_H, Lang.t("common.next")),
+                addButton(new NeoButton(x + navW() + 8, navY, navW(), BUTTON_H, Lang.t("common.next")),
                         (b, mb) -> openGui(reopen(current + 1, query)));
             }
         }
@@ -211,6 +211,42 @@ abstract class SearchListScreen<T> extends GuiBase implements NoWheelClick {
         return super.onMouseScrolled(mouseX, mouseY, mouseWheelDelta);
     }
 
+    /** Each entry lies on its own card; the card under the cursor lights up and shows a bar of light on its left. */
+    @Override
+    protected void drawUnderButtons(MatrixStack matrices, int mouseX, int mouseY) {
+        float line = NeoScreen.contentLine();
+        dev.materialshare.NeoGfx.begin(matrices);
+        for (RowText row : rows) {
+            float y1 = row.y - 4;
+            float y2 = row.y + row.h - 5;
+            if (y1 > line) {
+                continue;
+            }
+            boolean over = NeoScreen.ghostDepth == 0 && mouseY >= y1 && mouseY < y2 && mouseX >= 8 && mouseX < this.width - 8;
+            float glow = NeoAnim.on() ? cardGlow(row.y, over) : (over ? 1.0F : 0.0F);
+            NeoPaint.halo(8, y1 + 1, this.width - 8, y2 + 1, 4, 3, 0x40000000, 0);
+            NeoPaint.roundV(8, y1, this.width - 8, y2, 4, NeoTheme.mix(NeoTheme.CARD, NeoTheme.CARD_HOVER, glow),
+                    NeoTheme.mix(NeoTheme.alpha(NeoTheme.CARD, 0.8F), NeoTheme.CARD_HOVER, glow));
+            NeoPaint.ring(8, y1, this.width - 8, y2, 4, 1, NeoTheme.mix(0x26FFFFFF, NeoTheme.alpha(NeoTheme.TEAL, 0.6F), glow),
+                    NeoTheme.mix(0x14FFFFFF, NeoTheme.alpha(NeoTheme.VIOLET, 0.4F), glow));
+            float mid = (y1 + y2) / 2.0F;
+            float half = (y2 - y1) / 2.0F - 4;
+            NeoPaint.roundV(9, mid - half * glow, 11, mid + half * glow, 1, NeoTheme.TEAL, NeoTheme.VIOLET);
+        }
+        dev.materialshare.NeoGfx.end();
+    }
+
+    private final java.util.Map<Integer, float[]> cardGlows = new java.util.HashMap<>();
+
+    private float cardGlow(int y, boolean over) {
+        float[] g = cardGlows.computeIfAbsent(y, k -> new float[] {0.0F, NeoAnim.now()});
+        long now = NeoAnim.now();
+        float dt = Math.min(0.1F, (now - g[1]) / 1000.0F);
+        g[1] = now;
+        g[0] = NeoAnim.approach(g[0], over ? 1.0F : 0.0F, dt, 14.0F);
+        return g[0];
+    }
+
     @Override
     protected void drawContents(MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
         super.drawContents(matrices, mouseX, mouseY, partialTicks);
@@ -220,6 +256,9 @@ abstract class SearchListScreen<T> extends GuiBase implements NoWheelClick {
         if (nothing) {
             drawStringWithShadow(matrices, UiText.fit(query.isBlank() ? emptyText() : Lang.t("list.nomatch"), this.width - 24),
                     12, emptyY, 0xFFFFFFFF);
+            if (emptyY + 60 < this.height - 34) {
+                NeoWidgets.emptyMark(matrices, this.width / 2.0F, emptyY + 40);
+            }
         }
         for (RowText row : rows) {
             if (row.face != null) {
@@ -229,8 +268,8 @@ abstract class SearchListScreen<T> extends GuiBase implements NoWheelClick {
             drawStringWithShadow(matrices, UiText.fit(row.detail, row.width), row.x, row.y + 1 + LINE_H, 0xFFAAAAAA);
         }
         if (pages > 1) {
-            drawStringWithShadow(matrices, Lang.t("common.page", shownPage + 1, pages), 12 + 2 * navW() + 16, this.height - 22,
-                    0xFFFFFFFF);
+            NeoWidgets.pageDots(matrices, this.textRenderer, 12 + 2 * navW() + 16, this.height - 18, shownPage, pages,
+                    this.width - 12 - (12 + 2 * navW() + 16));
         }
     }
 

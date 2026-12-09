@@ -19,7 +19,7 @@ import net.minecraft.client.util.math.MatrixStack;
  * Lets anyone assign any player the server knows (online or not) to an item of the selected project. The search box
  * filters the list; a name that is not in the list can be looked up on the server by exact name.
  */
-public class PlayerPickScreen extends GuiBase implements NoWheelClick {
+public class PlayerPickScreen extends NeoScreen implements NoWheelClick {
     private static final int ROW_H = 22;
     private static final int FACE_COLUMN = 14;
 
@@ -69,7 +69,7 @@ public class PlayerPickScreen extends GuiBase implements NoWheelClick {
         backW = Lang.buttonWidth(this, Lang.t("common.back"), 60);
         shown.clear();
 
-        addButton(new ButtonGeneric(x, y, backW, 20, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
+        addButton(new NeoButton(x, y, backW, 20, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
 
         GuiTextFieldGeneric search = new GuiTextFieldGeneric(x + backW + 8, y, Math.min(220, this.width - backW - 40), 20,
                 this.textRenderer);
@@ -102,7 +102,7 @@ public class PlayerPickScreen extends GuiBase implements NoWheelClick {
         int rowY = 53 + UiText.wrappedHeight(Lang.t("pick.help"), this.width - 24) + 8; // below the help text
         if (canLookup) {
             int w = Math.max(160, Math.min(320, this.width - 24));
-            addButton(new ButtonGeneric(x, rowY, w, 20, Lang.t("pick.lookup", query)),
+            addButton(new NeoButton(x, rowY, w, 20, Lang.t("pick.lookup", query)),
                     (b, mb) -> ClientNet.sendLookup(query));
             rowY += ROW_H;
         }
@@ -123,7 +123,7 @@ public class PlayerPickScreen extends GuiBase implements NoWheelClick {
             boolean full = !claimed && already.size() >= dev.materialshare.common.Project.MAX_CLAIMANTS;
             int w = Math.max(120, Math.min(240, this.width - 24 - FACE_COLUMN));
             String label = (isOnline(uuid) ? "§a●§r " : "§8●§r ") + (claimed ? "§7" + name + Lang.t("pick.assigned") : name);
-            addButton(new ButtonGeneric(x + FACE_COLUMN, rowY, w, 20, label), (b, mb) -> {
+            addButton(new NeoButton(x + FACE_COLUMN, rowY, w, 20, label), (b, mb) -> {
                 if (onPick != null) {
                     onPick.accept(uuid);
                     return;
@@ -142,11 +142,11 @@ public class PlayerPickScreen extends GuiBase implements NoWheelClick {
         if (pages > 1) {
             int navY = this.height - 28;
             if (current > 0) {
-                addButton(new ButtonGeneric(x, navY, navW(), 20, Lang.t("common.prev")), (b, mb) -> openGui(
+                addButton(new NeoButton(x, navY, navW(), 20, Lang.t("common.prev")), (b, mb) -> openGui(
                         new PlayerPickScreen(getParent(), project, itemId, itemName, current - 1, query, onPick, titleKey)));
             }
             if (current < pages - 1) {
-                addButton(new ButtonGeneric(x + navW() + 8, navY, navW(), 20, Lang.t("common.next")), (b, mb) -> openGui(
+                addButton(new NeoButton(x + navW() + 8, navY, navW(), 20, Lang.t("common.next")), (b, mb) -> openGui(
                         new PlayerPickScreen(getParent(), project, itemId, itemName, current + 1, query, onPick, titleKey)));
             }
         }
@@ -186,8 +186,8 @@ public class PlayerPickScreen extends GuiBase implements NoWheelClick {
                     faceRowY + 4, 0xFFFFFFFF);
         }
         if (pages > 1) {
-            drawStringWithShadow(matrices, Lang.t("common.page", shownPage + 1, pages), 12 + 2 * navW() + 16, this.height - 22,
-                    0xFFFFFFFF);
+            NeoWidgets.pageDots(matrices, this.textRenderer, 12 + 2 * navW() + 16, this.height - 18, shownPage, pages,
+                    this.width - 12 - (12 + 2 * navW() + 16));
         }
     }
 }

@@ -28,7 +28,7 @@ import net.minecraft.util.Identifier;
  * (and the buttons have a colour of their own, too), so what is what can be seen at a glance. The map moves with the
  * mouse (drag, wheel).
  */
-class BreakdownScreen extends GuiBase implements NoWheelClick {
+class BreakdownScreen extends NeoScreen implements NoWheelClick {
     /** Counted from what is still missing (true), or from everything the project needs. */
     static boolean remainingOnly = true;
     /** Leave out the steps in between (planks, ...): the item goes straight to its raw materials. */
@@ -138,7 +138,7 @@ class BreakdownScreen extends GuiBase implements NoWheelClick {
         int x = 12;
         int y = 28;
         int backW = Lang.buttonWidth(this, Lang.t("common.back"), 60);
-        addButton(new ButtonGeneric(x, y, backW, 20, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
+        addButton(new NeoButton(x, y, backW, 20, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
         x += backW + 8;
         String[] labels = {
             "§e" + (remainingOnly ? Lang.t("breakdown.mode.remaining") : Lang.t("breakdown.mode.all")),
@@ -172,7 +172,7 @@ class BreakdownScreen extends GuiBase implements NoWheelClick {
                 x = 12;
                 rowY += 26;
             }
-            ButtonGeneric button = new ButtonGeneric(x, rowY, w, 20, labels[i]);
+            ButtonGeneric button = new NeoButton(x, rowY, w, 20, labels[i]);
             button.setHoverStrings(UiText.tip(tips[i]));
             Runnable run = actions[i];
             addButton(button, (b, mb) -> run.run());
@@ -381,9 +381,7 @@ class BreakdownScreen extends GuiBase implements NoWheelClick {
             drawStringWithShadow(matrices, UiText.fit(noMatch ? Lang.t("list.nomatch") : Lang.t("breakdown.empty"), areaW - 16), areaX + 8, areaY + 8, 0xFFFFFFFF);
             return;
         }
-        double scale = client.getWindow().getScaleFactor();
-        RenderSystem.enableScissor((int) (areaX * scale), (int) (client.getWindow().getFramebufferHeight() - (areaY + areaH) * scale),
-                (int) (areaW * scale), (int) (areaH * scale));
+        dev.materialshare.NeoGfx.clip(matrices, areaX, areaY, areaW, areaH);
         // The map is drawn in its own units, scaled through the model view matrix: boxes, text and item icons all go
         // through it, so one transform moves and scales everything (the matrix stack given here is left alone).
         dev.materialshare.McClientCompat.beginMapTransform(areaX + panX, areaY + panY, zoom);
@@ -395,7 +393,7 @@ class BreakdownScreen extends GuiBase implements NoWheelClick {
         Placed[] hovered = {null};
         drawNodes(mapStack, font, root, 0, 0, hovered);
         dev.materialshare.McClientCompat.endMapTransform();
-        RenderSystem.disableScissor();
+        dev.materialshare.NeoGfx.unclip();
         drawScrollbars(matrices);
         if (hovered[0] != null && inArea(mouseX, mouseY)) {
             tooltip(matrices, hovered[0], mouseX, mouseY);
@@ -567,6 +565,6 @@ class BreakdownScreen extends GuiBase implements NoWheelClick {
                 lines.add(dev.materialshare.McCompat.literal("§d" + Lang.t("row.surplus", ClientProjectCache.nameOf(offer.player()), offer.count())));
             }
         }
-        dev.materialshare.McClientCompat.tooltip(this, matrices, UiText.tipLines(lines), mx, my);
+        NeoTooltip.drawOrdered(matrices, UiText.tipLines(lines), mx, my);
     }
 }

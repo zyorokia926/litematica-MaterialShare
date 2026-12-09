@@ -8,6 +8,8 @@
     "GuiMainMenuMixin",
     "GuiMaterialListMixin",
     "MaterialListPlacementMixin",
+    "NeoHoverTextMixin",
+    "NeoMalilibButtonMixin",
     "WidgetListBaseMixin",
     "WidgetListMaterialListMixin",
     "WidgetMaterialListEntryMixin"

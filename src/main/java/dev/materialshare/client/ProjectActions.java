@@ -4,7 +4,6 @@ import dev.materialshare.common.Project;
 import dev.materialshare.common.ProjectRegistry;
 import fi.dy.masa.litematica.materials.MaterialListBase;
 import fi.dy.masa.malilib.gui.GuiBase;
-import fi.dy.masa.malilib.gui.GuiConfirmAction;
 import fi.dy.masa.malilib.gui.GuiTextInput;
 import fi.dy.masa.malilib.gui.Message;
 import fi.dy.masa.malilib.interfaces.IConfirmationListener;
@@ -127,7 +126,7 @@ final class ProjectActions {
         }
         int a = added;
         int c = changed;
-        GuiBase.openGui(new GuiConfirmAction(320, Lang.t("update.title"), new IConfirmationListener() {
+        GuiBase.openGui(new NeoConfirm(320, Lang.t("update.title"), new IConfirmationListener() {
             @Override
             public boolean onActionConfirmed() {
                 ClientNet.sendUpdateRequired(project.name(), wanted);
@@ -138,6 +137,6 @@ final class ProjectActions {
             public boolean onActionCancelled() {
                 return false;
             }
-        }, screen, Lang.t("update.confirm", a, c, obsolete)));
+        }, screen, Lang.t("update.confirm", a, c, obsolete), false));
     }
 }

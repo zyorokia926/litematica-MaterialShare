@@ -5,7 +5,6 @@ import dev.materialshare.common.Project;
 import dev.materialshare.common.ProjectRegistry;
 import fi.dy.masa.litematica.materials.MaterialListBase;
 import fi.dy.masa.malilib.gui.GuiBase;
-import fi.dy.masa.malilib.gui.GuiConfirmAction;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.interfaces.IConfirmationListener;
 import java.util.ArrayList;
@@ -18,12 +17,13 @@ import net.minecraft.client.util.math.MatrixStack;
  * The projects of the schematic whose material list is open: pick one, archive it, delete it. Everything that can be
  * done with the selected project is one button away ("Tools"), so this screen stays simple.
  */
-public class ProjectScreen extends GuiBase implements NoWheelClick {
+public class ProjectScreen extends NeoScreen implements NoWheelClick {
     private static final int ROW_H = 22;
 
     private final MaterialListBase materialList;
     private final int page;
     private int shownVersion = ClientProjectCache.version();
+    private static long openedAt;
     private int pages = 1;
     private int shownPage;
 
@@ -78,6 +78,9 @@ public class ProjectScreen extends GuiBase implements NoWheelClick {
     @Override
     public void initGui() {
         super.initGui();
+        if (NeoAnim.revealStart != 0) {
+            openedAt = NeoAnim.revealStart;
+        }
         int x = 12;
         int y = 28;
 
@@ -100,7 +103,7 @@ public class ProjectScreen extends GuiBase implements NoWheelClick {
                 cx = x;
                 cy += 24;
             }
-            ButtonGeneric button = new ButtonGeneric(cx, cy, w, 20, labels[i]);
+            ButtonGeneric button = new NeoButton(cx, cy, w, 20, labels[i]);
             if (!tips[i].isEmpty()) {
                 button.setHoverStrings(UiText.tip(tips[i]));
             }
@@ -126,7 +129,7 @@ public class ProjectScreen extends GuiBase implements NoWheelClick {
             int sw = Math.max(Lang.buttonWidth(this, chosenLabel, 60), Lang.buttonWidth(this, allLabel, 60));
             int sx = x;
             int sy = below - 2;
-            ButtonGeneric shareChosen = new ButtonGeneric(sx, sy, sw, 20, chosenLabel);
+            ButtonGeneric shareChosen = new NeoButton(sx, sy, sw, 20, chosenLabel);
             shareChosen.setEnabled(pending > 0);
             shareChosen.setHoverStrings(UiText.tip(Lang.t("parts.share.chosen.tip")));
             addButton(shareChosen, (b, mb) -> shareParts(base, unshared.stream().filter(chosen::contains).toList()));
@@ -136,7 +139,7 @@ public class ProjectScreen extends GuiBase implements NoWheelClick {
             } else {
                 sx += sw + 4;
             }
-            ButtonGeneric shareAll = new ButtonGeneric(sx, sy, sw, 20, allLabel);
+            ButtonGeneric shareAll = new NeoButton(sx, sy, sw, 20, allLabel);
             shareAll.setHoverStrings(UiText.tip(Lang.t("parts.share.all.tip")));
             addButton(shareAll, (b, mb) -> shareParts(base, unshared));
             below = sy + 26;
@@ -180,7 +183,7 @@ public class ProjectScreen extends GuiBase implements NoWheelClick {
                 String region = line.region();
                 String label = line.whole() ? Lang.t("parts.whole")
                         : (chosen.contains(region) ? "§a☑§r " : "§7☐§r ") + region;
-                addButton(new ButtonGeneric(x, rowY, partW, 20, UiText.fit(label, partW - 10)), (b, mb) -> {
+                addButton(new NeoButton(x, rowY, partW, 20, UiText.fit(label, partW - 10)), (b, mb) -> {
                     if (line.whole()) {
                         ProjectNames.startSharingAs(materialList, base, ProjectNames.required(materialList), this);
                         return;
@@ -203,14 +206,14 @@ public class ProjectScreen extends GuiBase implements NoWheelClick {
             if (project.totalRequired() > 0) {
                 bars.add(new Bar(x + 3, rowY + 17, nameW - 6, (double) project.totalCollected() / project.totalRequired()));
             }
-            addButton(new ButtonGeneric(x, rowY, nameW, 20, UiText.fit(label, nameW - 10)), (b, mb) -> {
+            addButton(new NeoButton(x, rowY, nameW, 20, UiText.fit(label, nameW - 10)), (b, mb) -> {
                 ProjectNames.choose(project.name());
                 openGui(getParent());
             });
-            ButtonGeneric archive = new ButtonGeneric(x + nameW + 8, rowY, archW, 20, Lang.t("proj.archive"));
+            ButtonGeneric archive = new NeoButton(x + nameW + 8, rowY, archW, 20, Lang.t("proj.archive"));
             archive.setHoverStrings(UiText.tip(Lang.t("proj.archive.tip")));
             addButton(archive, (b, mb) -> ClientNet.sendArchive(project.name(), true));
-            ButtonGeneric delete = new ButtonGeneric(x + nameW + 8 + archW + 4, rowY, delW, 20, Lang.t("proj.delete"));
+            ButtonGeneric delete = new NeoButton(x + nameW + 8 + archW + 4, rowY, delW, 20, Lang.t("proj.delete"));
             delete.setHoverStrings(UiText.tip(Lang.t("proj.delete.tip")));
             addButton(delete, (b, mb) -> confirmDelete(project.name()));
             rowY += ROW_H;
@@ -219,11 +222,11 @@ public class ProjectScreen extends GuiBase implements NoWheelClick {
         if (pages > 1) {
             int navY = this.height - 28;
             if (current > 0) {
-                addButton(new ButtonGeneric(x, navY, navW(), 20, Lang.t("common.prev")),
+                addButton(new NeoButton(x, navY, navW(), 20, Lang.t("common.prev")),
                         (b, mb) -> openGui(new ProjectScreen(materialList, getParent(), current - 1, chosen)));
             }
             if (current < pages - 1) {
-                addButton(new ButtonGeneric(x + navW() + 8, navY, navW(), 20, Lang.t("common.next")),
+                addButton(new NeoButton(x + navW() + 8, navY, navW(), 20, Lang.t("common.next")),
                         (b, mb) -> openGui(new ProjectScreen(materialList, getParent(), current + 1, chosen)));
             }
         }
@@ -240,24 +243,24 @@ public class ProjectScreen extends GuiBase implements NoWheelClick {
         }
         if (empty) {
             UiText.drawWrapped(matrices, Lang.t("proj.empty"), 12, emptyY, this.width - 24, 0xFFFFFFFF);
-        }
-        if (pages > 1) {
-            drawStringWithShadow(matrices, Lang.t("common.page", shownPage + 1, pages), 12 + 2 * navW() + 16, this.height - 22,
-                    0xFFFFFFFF);
-        }
-    }
-
-    /** Draws each project's progress along the bottom edge of its button (on top of the buttons). */
-    @Override
-    public void render(MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
-        super.render(matrices, mouseX, mouseY, partialTicks);
-        for (Bar bar : bars) {
-            dev.materialshare.McClientCompat.fill(matrices, bar.x, bar.y, bar.x + bar.width, bar.y + 2, 0xFF1E1E1E);
-            int filled = (int) Math.round(bar.width * Math.max(0.0, Math.min(1.0, bar.ratio)));
-            if (filled > 0) {
-                dev.materialshare.McClientCompat.fill(matrices, bar.x, bar.y, bar.x + filled, bar.y + 2,
-                        bar.ratio >= 1.0 ? 0xFF55FF55 : 0xFF55AAFF);
+            int markY = emptyY + UiText.wrappedHeight(Lang.t("proj.empty"), this.width - 24) + 34;
+            if (markY + 20 < this.height - 34) {
+                NeoWidgets.emptyMark(matrices, this.width / 2.0F, markY);
             }
+        }
+        // a thin bar of light along each project (over its button); it fills up when the screen opens
+        float line = NeoScreen.contentLine();
+        float grow = NeoAnim.on() ? NeoAnim.easeOutCubic((NeoAnim.now() - openedAt) / 900.0F) : 1.0F;
+        dev.materialshare.NeoGfx.begin(matrices);
+        for (Bar bar : bars) {
+            if (bar.y <= line) {
+                NeoWidgets.progress(bar.x, bar.y, bar.width, 2, bar.ratio * grow, bar.ratio >= 1.0);
+            }
+        }
+        dev.materialshare.NeoGfx.end();
+        if (pages > 1) {
+            NeoWidgets.pageDots(matrices, this.textRenderer, 12 + 2 * navW() + 16, this.height - 18, shownPage, pages,
+                    this.width - 12 - (12 + 2 * navW() + 16));
         }
     }
 
@@ -282,7 +285,7 @@ public class ProjectScreen extends GuiBase implements NoWheelClick {
     }
 
     private void confirmDelete(String name) {
-        openGui(new GuiConfirmAction(320, Lang.t("delete.title"), new IConfirmationListener() {
+        openGui(new NeoConfirm(320, Lang.t("delete.title"), new IConfirmationListener() {
             @Override
             public boolean onActionConfirmed() {
                 ClientNet.sendDelete(name);

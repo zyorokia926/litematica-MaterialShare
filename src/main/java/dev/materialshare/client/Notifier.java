@@ -4,7 +4,6 @@ import dev.materialshare.client.config.Configs;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.toast.SystemToast;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
@@ -60,20 +59,20 @@ public final class Notifier {
         if (!ASSIGNED.isEmpty()) {
             if (ASSIGNED.size() <= 2) {
                 for (String id : ASSIGNED) {
-                    toast(client, Lang.t("toast.assigned.title"), Lang.t("toast.assigned.text", UiText.itemName(id), assignedProject));
+                    toast(client, NeoToast.Kind.ASSIGNED, id, Lang.t("toast.assigned.title"), Lang.t("toast.assigned.text", UiText.itemName(id), assignedProject));
                 }
             } else {
-                toast(client, Lang.t("toast.assigned.title"), Lang.t("toast.assigned.many", ASSIGNED.size(), assignedProject));
+                toast(client, NeoToast.Kind.ASSIGNED, null, Lang.t("toast.assigned.title"), Lang.t("toast.assigned.many", ASSIGNED.size(), assignedProject));
             }
             ASSIGNED.clear();
         }
         if (!UNASSIGNED.isEmpty()) {
             if (UNASSIGNED.size() <= 2) {
                 for (String id : UNASSIGNED) {
-                    toast(client, Lang.t("toast.unassigned.title"), Lang.t("toast.unassigned.text", UiText.itemName(id), unassignedProject));
+                    toast(client, NeoToast.Kind.UNASSIGNED, id, Lang.t("toast.unassigned.title"), Lang.t("toast.unassigned.text", UiText.itemName(id), unassignedProject));
                 }
             } else {
-                toast(client, Lang.t("toast.unassigned.title"), Lang.t("toast.unassigned.many", UNASSIGNED.size(), unassignedProject));
+                toast(client, NeoToast.Kind.UNASSIGNED, null, Lang.t("toast.unassigned.title"), Lang.t("toast.unassigned.many", UNASSIGNED.size(), unassignedProject));
             }
             UNASSIGNED.clear();
         }
@@ -81,27 +80,26 @@ public final class Notifier {
             return;
         }
         if (completedProject != null) {
-            toast(client, Lang.t("toast.project.title"), Lang.t("toast.project.text", completedProject));
+            toast(client, NeoToast.Kind.PROJECT, null, Lang.t("toast.project.title"), Lang.t("toast.project.text", completedProject));
             play(client, true);
         } else if (DONE_ITEMS.size() <= 2) {
             for (String id : DONE_ITEMS) {
-                toast(client, Lang.t("toast.item.title"), Lang.t("toast.item.text", UiText.itemName(id), projectOfItems));
+                toast(client, NeoToast.Kind.ITEM, id, Lang.t("toast.item.title"), Lang.t("toast.item.text", UiText.itemName(id), projectOfItems));
             }
             play(client, false);
         } else {
-            toast(client, Lang.t("toast.item.title"), Lang.t("toast.items.text", DONE_ITEMS.size(), projectOfItems));
+            toast(client, NeoToast.Kind.ITEM, null, Lang.t("toast.item.title"), Lang.t("toast.items.text", DONE_ITEMS.size(), projectOfItems));
             play(client, false);
         }
         DONE_ITEMS.clear();
         completedProject = null;
     }
 
-    private static void toast(MinecraftClient client, String title, String text) {
+    private static void toast(MinecraftClient client, NeoToast.Kind kind, String itemId, String title, String text) {
         if (Configs.Generic.NOTIFY_CHAT.getBooleanValue() && client.player != null) {
             client.player.sendMessage(dev.materialshare.McCompat.literal("§a[Litematica MaterialShare]§r §e" + title + "§r " + text), false);
         }
-        SystemToast.add(client.getToastManager(), SystemToast.Type.NARRATOR_TOGGLE, dev.materialshare.McCompat.literal(title),
-                dev.materialshare.McCompat.literal(text));
+        client.getToastManager().add(new NeoToast(kind, title, text, itemId));
     }
 
     private static void play(MinecraftClient client, boolean big) {

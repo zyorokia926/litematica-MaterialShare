@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.util.math.MatrixStack;
 
 /** Shown once, the first time a shared material list is opened: what the new column and buttons are for. */
-public class IntroScreen extends GuiBase {
+public class IntroScreen extends NeoScreen {
     private static final String[] KEYS = {"intro.1", "intro.2", "intro.3", "intro.4"};
 
     public IntroScreen(Screen parent) {
@@ -18,10 +18,10 @@ public class IntroScreen extends GuiBase {
     public void initGui() {
         super.initGui();
         int w = Lang.buttonWidth(this, Lang.t("intro.ok"), 80);
-        addButton(new ButtonGeneric(this.width / 2 - w / 2, this.height - 40, w, 20, Lang.t("intro.ok")),
+        addButton(new NeoButton(this.width / 2 - w / 2, this.height - 40, w, 20, Lang.t("intro.ok")),
                 (b, mb) -> openGui(getParent()));
         int hw = Lang.buttonWidth(this, Lang.t("intro.help"), 80);
-        addButton(new ButtonGeneric(this.width / 2 - hw / 2, this.height - 64, hw, 20, Lang.t("intro.help")),
+        addButton(new NeoButton(this.width / 2 - hw / 2, this.height - 64, hw, 20, Lang.t("intro.help")),
                 (b, mb) -> openGui(new HelpScreen(this, 0)));
     }
 

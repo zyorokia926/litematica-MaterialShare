@@ -20,7 +20,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.util.math.MatrixStack;
 
 /** Hands out every item nobody has taken yet: all to yourself, or evenly among the players you tick. */
-public class BulkScreen extends GuiBase implements NoWheelClick {
+public class BulkScreen extends NeoScreen implements NoWheelClick {
     private static final int ROW_H = 22;
 
     private final MaterialListBase materialList;
@@ -61,7 +61,7 @@ public class BulkScreen extends GuiBase implements NoWheelClick {
         int y = 28;
         Project project = ClientProjectCache.selected().orElse(null);
         UUID self = RowOverlay.selfId();
-        addButton(new ButtonGeneric(x, y, Lang.buttonWidth(this, Lang.t("common.back"), 60), 20, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
+        addButton(new NeoButton(x, y, Lang.buttonWidth(this, Lang.t("common.back"), 60), 20, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
         if (project == null || self == null) {
             unclaimed = 0;
             return;
@@ -69,7 +69,7 @@ public class BulkScreen extends GuiBase implements NoWheelClick {
         unclaimed = Assignments.allTo(project, self).size();
 
         int rowY = 53 + UiText.wrappedHeight(Lang.t("bulk.help"), this.width - 24) + 8;
-        ButtonGeneric mine = new ButtonGeneric(x, rowY, Math.min(300, this.width - 24), 20,
+        ButtonGeneric mine = new NeoButton(x, rowY, Math.min(300, this.width - 24), 20,
                 Lang.t("bulk.all", unclaimed));
         mine.setEnabled(unclaimed > 0);
         addButton(mine, (b, mb) -> {
@@ -80,7 +80,7 @@ public class BulkScreen extends GuiBase implements NoWheelClick {
 
         List<UUID> picked = new ArrayList<>(chosen);
         picked.retainAll(ClientProjectCache.players().keySet());
-        ButtonGeneric spread = new ButtonGeneric(x, rowY, Math.min(300, this.width - 24), 20,
+        ButtonGeneric spread = new NeoButton(x, rowY, Math.min(300, this.width - 24), 20,
                 Lang.t("bulk.spread", picked.size()));
         spread.setEnabled(unclaimed > 0 && !picked.isEmpty());
         addButton(spread, (b, mb) -> {
@@ -105,7 +105,7 @@ public class BulkScreen extends GuiBase implements NoWheelClick {
             boolean on = chosen.contains(id);
             boolean online = handler != null && handler.getPlayerListEntry(id) != null;
             String label = (on ? "§a☑§r " : "§7☐§r ") + (online ? "§a●§r " : "§8●§r ") + players.get(i).getValue();
-            addButton(new ButtonGeneric(x + 14, rowY, Math.min(240, this.width - 40), 20, label), (b, mb) -> {
+            addButton(new NeoButton(x + 14, rowY, Math.min(240, this.width - 40), 20, label), (b, mb) -> {
                 Set<UUID> next = new HashSet<>(chosen);
                 if (!next.remove(id)) {
                     next.add(id);
@@ -117,11 +117,11 @@ public class BulkScreen extends GuiBase implements NoWheelClick {
         if (pages > 1) {
             int navY = this.height - 28;
             if (current > 0) {
-                addButton(new ButtonGeneric(x, navY, navW(), 20, Lang.t("common.prev")),
+                addButton(new NeoButton(x, navY, navW(), 20, Lang.t("common.prev")),
                         (b, mb) -> openGui(new BulkScreen(materialList, getParent(), chosen, current - 1)));
             }
             if (current < pages - 1) {
-                addButton(new ButtonGeneric(x + navW() + 8, navY, navW(), 20, Lang.t("common.next")),
+                addButton(new NeoButton(x + navW() + 8, navY, navW(), 20, Lang.t("common.next")),
                         (b, mb) -> openGui(new BulkScreen(materialList, getParent(), chosen, current + 1)));
             }
         }
@@ -144,8 +144,8 @@ public class BulkScreen extends GuiBase implements NoWheelClick {
         }
         drawStringWithShadow(matrices, Lang.t("bulk.people"), 12, listTop - 14, 0xFFAAAAAA);
         if (pages > 1) {
-            drawStringWithShadow(matrices, Lang.t("common.page", shownPage + 1, pages), 12 + 2 * navW() + 16, this.height - 22,
-                    0xFFFFFFFF);
+            NeoWidgets.pageDots(matrices, this.textRenderer, 12 + 2 * navW() + 16, this.height - 18, shownPage, pages,
+                    this.width - 12 - (12 + 2 * navW() + 16));
         }
     }
 }

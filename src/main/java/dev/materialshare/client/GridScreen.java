@@ -12,7 +12,7 @@ import net.minecraft.client.util.math.MatrixStack;
  * the buttons of all tabs have the width of the longest label, so nothing grows or runs out of its frame in any
  * language; the grid has as many columns as fit and goes onto pages when the screen is too small for all of it.
  */
-abstract class GridScreen extends GuiBase implements NoWheelClick {
+abstract class GridScreen extends NeoScreen implements NoWheelClick {
     private static final int BUTTON_H = 20;
     private static final int ROW_STEP = 24;
 
@@ -40,6 +40,10 @@ abstract class GridScreen extends GuiBase implements NoWheelClick {
     private int tabBarW;
     private int tabBarH;
     private final List<int[]> tabUnderline = new ArrayList<>();
+    private static String markKey = "";
+    private static float markX;
+    private static float markW;
+    private static long markFrame;
 
     GridScreen(String title, Screen parent, int tab, int page) {
         this.tab = tab;
@@ -68,7 +72,7 @@ abstract class GridScreen extends GuiBase implements NoWheelClick {
         int y = 28;
         tabUnderline.clear();
         int backW = Lang.buttonWidth(this, Lang.t("common.back"), 60);
-        addButton(new ButtonGeneric(x, y, backW, BUTTON_H, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
+        addButton(new NeoButton(x, y, backW, BUTTON_H, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
         List<Tab> tabs = tabs();
         int top = y + 26;
         if (tabs.size() > 1) {
@@ -83,7 +87,7 @@ abstract class GridScreen extends GuiBase implements NoWheelClick {
                 }
                 int index = i;
                 String label = (i == tab ? "§e" : "") + tabs.get(i).label;
-                ButtonGeneric button = new ButtonGeneric(tx, ty, w, BUTTON_H, label);
+                ButtonGeneric button = new NeoButton(tx, ty, w, BUTTON_H, label);
                 addButton(button, (b, mb) -> openGui(reopen(index, 0)));
                 if (i == tab) {
                     tabUnderline.add(new int[] {tx, ty + BUTTON_H, w});
@@ -116,7 +120,7 @@ abstract class GridScreen extends GuiBase implements NoWheelClick {
             int cx = x + (slot % columns) * (cellW + 4);
             int cy = top + (slot / columns) * ROW_STEP;
             Cell cell = cells.get(i);
-            ButtonGeneric button = new ButtonGeneric(cx, cy, cellW, BUTTON_H, cell.label);
+            ButtonGeneric button = new NeoButton(cx, cy, cellW, BUTTON_H, cell.label);
             String tip = cell.enabled ? cell.tip : cell.disabledTip;
             if (tip != null && !tip.isEmpty()) {
                 button.setHoverStrings(UiText.tip(tip));
@@ -131,11 +135,11 @@ abstract class GridScreen extends GuiBase implements NoWheelClick {
         if (pages > 1) {
             int navY = this.height - 28;
             if (current > 0) {
-                addButton(new ButtonGeneric(x, navY, navW(), BUTTON_H, Lang.t("common.prev")),
+                addButton(new NeoButton(x, navY, navW(), BUTTON_H, Lang.t("common.prev")),
                         (b, mb) -> openGui(reopen(tab, current - 1)));
             }
             if (current < pages - 1) {
-                addButton(new ButtonGeneric(x + navW() + 8, navY, navW(), BUTTON_H, Lang.t("common.next")),
+                addButton(new NeoButton(x + navW() + 8, navY, navW(), BUTTON_H, Lang.t("common.next")),
                         (b, mb) -> openGui(reopen(tab, current + 1)));
             }
         }
@@ -149,11 +153,30 @@ abstract class GridScreen extends GuiBase implements NoWheelClick {
             UiText.drawWrapped(matrices, info, 12, infoY, this.width - 24, 0xFFDDDDDD);
         }
         for (int[] u : tabUnderline) {
-            dev.materialshare.McClientCompat.fill(matrices, u[0], u[1], u[0] + u[2], u[1] + 2, 0xFFFFD866);
+            // the mark under the chosen tab slides over from the tab chosen before
+            String key = getClass().getName() + "|" + u[1];
+            if (NeoScreen.ghostDepth > 0) {
+                // drawn as the old screen of a transition: where it is, without touching the slide of the open screen
+                dev.materialshare.NeoGfx.begin(matrices);
+                NeoPaint.roundH(u[0] + 3, u[1] + 1, u[0] + u[2] - 3, u[1] + 3, 1, NeoTheme.TEAL, NeoTheme.VIOLET);
+                dev.materialshare.NeoGfx.end();
+                continue;
+            }
+            boolean jump = !key.equals(markKey) || !NeoAnim.on();
+            markKey = key;
+            long now = NeoAnim.now();
+            float dt = Math.min(0.1F, (now - markFrame) / 1000.0F);
+            markFrame = now;
+            markX = jump ? u[0] : NeoAnim.approach(markX, u[0], dt, 14.0F);
+            markW = jump ? u[2] : NeoAnim.approach(markW, u[2], dt, 14.0F);
+            dev.materialshare.NeoGfx.begin(matrices);
+            NeoPaint.halo(markX + 3, u[1] + 1, markX + markW - 3, u[1] + 3, 1, 4, NeoTheme.alpha(NeoTheme.TEAL, 0.45F), 0);
+            NeoPaint.roundH(markX + 3, u[1] + 1, markX + markW - 3, u[1] + 3, 1, NeoTheme.TEAL, NeoTheme.VIOLET);
+            dev.materialshare.NeoGfx.end();
         }
         if (pages > 1) {
-            drawStringWithShadow(matrices, Lang.t("common.page", shownPage + 1, pages), 12 + 2 * navW() + 16, this.height - 22,
-                    0xFFFFFFFF);
+            NeoWidgets.pageDots(matrices, this.textRenderer, 12 + 2 * navW() + 16, this.height - 18, shownPage, pages,
+                    this.width - 12 - (12 + 2 * navW() + 16));
         }
     }
 }

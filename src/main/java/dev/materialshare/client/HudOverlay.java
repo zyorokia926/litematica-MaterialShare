@@ -17,7 +17,9 @@ import net.minecraft.util.Identifier;
 /** A small list in a corner of the game screen: what you still have to collect in the selected project. */
 public final class HudOverlay {
     private static final int ICON = 16;
-    private static final int PAD = 3;
+    private static final int PAD = 4;
+    /** Room under the title for the line of progress. */
+    private static final int BAR = 4;
 
     private HudOverlay() {
     }
@@ -59,10 +61,10 @@ public final class HudOverlay {
     }
 
     /** What the box shows and how big it is. */
-    record Layout(String title, List<Line> lines, int width, int height) {
+    record Layout(String title, List<Line> lines, int width, int height, int percent) {
     }
 
-    private static Layout layoutOf(MinecraftClient client, String title, List<Line> lines) {
+    private static Layout layoutOf(MinecraftClient client, String title, List<Line> lines, int percent) {
         TextRenderer font = client.textRenderer;
         int width = font.getWidth(title);
         for (Line line : lines) {
@@ -71,8 +73,8 @@ public final class HudOverlay {
         if (lines.isEmpty()) {
             width = Math.max(width, font.getWidth(Lang.t("hud.nothing")));
         }
-        int height = 10 + (lines.isEmpty() ? 10 : lines.size() * ICON) + 2;
-        return new Layout(title, lines, width, height);
+        int height = 10 + BAR + (lines.isEmpty() ? 10 : lines.size() * ICON) + 2;
+        return new Layout(title, lines, width, height, percent);
     }
 
     /** The box for the selected project, or null when there is nothing to show. */
@@ -87,14 +89,14 @@ public final class HudOverlay {
         int percent = zone.isPresent() ? zone.get().percent(project.get()) : project.get().totalRequired() == 0 ? 0
                 : (int) (100L * project.get().totalCollected() / project.get().totalRequired());
         String title = project.get().name() + (zone.isPresent() ? " §e[" + zone.get().name() + "]§r" : "") + "  §7" + percent + "%";
-        return layoutOf(client, title, lines);
+        return layoutOf(client, title, lines, percent);
     }
 
     /** A made-up box, for the screen where the player drags it into place. */
     static Layout sample(MinecraftClient client) {
         return layoutOf(client, Lang.t("hud.sample.title") + "  §742%", List.of(
                 new Line("minecraft:stone", UiText.itemName("minecraft:stone") + "  21/64  §b" + Lang.t("hud.stored", 30) + "  §7" + Lang.t("hud.left", 43), true),
-                new Line("minecraft:oak_planks", UiText.itemName("minecraft:oak_planks") + "  0/16  §7" + Lang.t("hud.left", 16), false)));
+                new Line("minecraft:oak_planks", UiText.itemName("minecraft:oak_planks") + "  0/16  §7" + Lang.t("hud.left", 16), false)), 42);
     }
 
     /** The top left corner of the box: the saved place is a share (0 to 1000) of the free room on each side. */
@@ -123,9 +125,19 @@ public final class HudOverlay {
 
     static void draw(MatrixStack matrices, MinecraftClient client, Layout l, int x, int y) {
         TextRenderer font = client.textRenderer;
-        dev.materialshare.McClientCompat.fill(matrices, x, y, x + l.width + PAD * 2, y + l.height + PAD * 2, 0x88000000);
+        // a quiet glass box of the new look (it is on screen while playing: no motion, easy to read)
+        int x2 = x + l.width + PAD * 2;
+        int y2 = y + l.height + PAD * 2;
+        dev.materialshare.NeoGfx.begin(matrices);
+        NeoPaint.roundV(x, y, x2, y2, 4, 0xA80D1322, 0xA0080C16);
+        NeoPaint.ring(x, y, x2, y2, 4, 1, NeoTheme.alpha(NeoTheme.TEAL, 0.45F), NeoTheme.alpha(NeoTheme.VIOLET, 0.35F));
+        NeoPaint.roundV(x + 1.5F, y + 4, x + 3, y + 4 + 9, 0.75F, NeoTheme.TEAL, NeoTheme.VIOLET);
+        if (l.percent >= 0) {
+            NeoWidgets.progress(x + PAD, y + PAD + 10, l.width, 2, l.percent / 100.0, l.percent >= 100);
+        }
+        dev.materialshare.NeoGfx.end();
         dev.materialshare.McClientCompat.text(font, matrices, l.title, x + PAD, y + PAD, 0xFFFFFFFF);
-        int ly = y + PAD + 10;
+        int ly = y + PAD + 10 + BAR;
         if (l.lines.isEmpty()) {
             dev.materialshare.McClientCompat.text(font, matrices, Lang.t("hud.nothing"), x + PAD, ly, 0xFF88FF88);
             return;

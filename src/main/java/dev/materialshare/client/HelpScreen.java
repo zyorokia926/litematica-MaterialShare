@@ -20,7 +20,7 @@ import net.minecraft.util.Identifier;
  * and its pictures in {@code textures/gui/help/<ja|en>/<name>.png}. When a feature changes, change its page too
  * (see CLAUDE.md).
  */
-public class HelpScreen extends GuiBase implements NoWheelClick {
+public class HelpScreen extends NeoScreen implements NoWheelClick {
     /** One page of the guide: its id (for the texts) and the pictures it shows. */
     public record Page(String id, List<String> images) {
     }
@@ -116,7 +116,7 @@ public class HelpScreen extends GuiBase implements NoWheelClick {
                 x = 12;
                 y += 24;
             }
-            ButtonGeneric button = new ButtonGeneric(x, y, w, 20, labels[i]);
+            ButtonGeneric button = new NeoButton(x, y, w, 20, labels[i]);
             switch (i) {
                 case 0 -> addButton(button, (b, mb) -> openGui(getParent()));
                 case 1 -> {
@@ -161,14 +161,12 @@ public class HelpScreen extends GuiBase implements NoWheelClick {
         int width = Math.min(this.width - 28, 620);
         int bottom = this.height - 6;
         int visible = bottom - contentTop;
-        double scale = client.getWindow().getScaleFactor();
-        RenderSystem.enableScissor(0, (int) (client.getWindow().getFramebufferHeight() - bottom * scale),
-                (int) (this.width * scale), (int) (visible * scale));
+        dev.materialshare.NeoGfx.clip(matrices, 0, contentTop, this.width, visible);
         int y = contentTop - scroll;
         y = UiText.drawWrapped(matrices, "§e" + text(p, "title"), x, y, width, 0xFFFFFFFF) + 4;
         y = UiText.drawWrapped(matrices, text(p, "body"), x, y, width, 0xFFDDDDDD) + 8;
         y = drawImages(matrices, p, x, y, width);
-        RenderSystem.disableScissor();
+        dev.materialshare.NeoGfx.unclip();
         contentHeight = y + scroll - contentTop + 4;
         if (contentHeight > visible) {
             dev.materialshare.McClientCompat.text(client.textRenderer, matrices, scroll > 0 ? "▲" : " ", this.width - 14, contentTop, 0xFFAAAAAA);
@@ -196,12 +194,14 @@ public class HelpScreen extends GuiBase implements NoWheelClick {
             int[] size = sizeOf(id);
             int w = Math.min(each, size[0]);
             int h = Math.max(1, size[1] * w / size[0]);
+            // each picture lies in a frame of the new look: a soft shadow and a thin edge in the colours of the light
+            dev.materialshare.NeoGfx.begin(matrices);
+            NeoPaint.halo(cx, y + 2, cx + w, y + h + 1, 3, 6, 0x80000000, 0);
+            NeoPaint.roundH(cx - 2, y - 2, cx + w + 2, y + h + 2, 4, NeoTheme.alpha(NeoTheme.TEAL, 0.7F), NeoTheme.alpha(NeoTheme.VIOLET, 0.7F));
+            NeoPaint.rect(cx, y, cx + w, y + h, 0xFF0B101C);
+            dev.materialshare.NeoGfx.end();
             RenderSystem.enableBlend();
             dev.materialshare.McClientCompat.texture(matrices, id, cx, y, w, h, 0, 0, size[0], size[1], size[0], size[1]);
-            dev.materialshare.McClientCompat.fill(matrices, cx - 1, y - 1, cx + w + 1, y, 0xFF888888);
-            dev.materialshare.McClientCompat.fill(matrices, cx - 1, y + h, cx + w + 1, y + h + 1, 0xFF888888);
-            dev.materialshare.McClientCompat.fill(matrices, cx - 1, y, cx, y + h, 0xFF888888);
-            dev.materialshare.McClientCompat.fill(matrices, cx + w, y, cx + w + 1, y + h, 0xFF888888);
             if (sideBySide) {
                 cx += each + 8;
                 rowBottom = Math.max(rowBottom, y + h + 8);

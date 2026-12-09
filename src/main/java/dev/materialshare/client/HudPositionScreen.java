@@ -33,13 +33,13 @@ public class HudPositionScreen extends GuiBase {
         int x = 12;
         String done = Lang.t("hudplace.done");
         int doneW = Lang.buttonWidth(this, done, 60);
-        addButton(new ButtonGeneric(x, this.height - 30, doneW, 20, done), (b, mb) -> {
+        addButton(new NeoButton(x, this.height - 30, doneW, 20, done), (b, mb) -> {
             save();
             openGui(getParent());
         });
         String reset = Lang.t("hudplace.reset");
         int resetW = Lang.buttonWidth(this, reset, 60);
-        ButtonGeneric resetButton = new ButtonGeneric(x + doneW + 6, this.height - 30, resetW, 20, reset);
+        ButtonGeneric resetButton = new NeoButton(x + doneW + 6, this.height - 30, resetW, 20, reset);
         resetButton.setHoverStrings(UiText.tip(Lang.t("hudplace.reset.tip")));
         addButton(resetButton, (b, mb) -> {
             Configs.Hud.X.setIntegerValue(1000);

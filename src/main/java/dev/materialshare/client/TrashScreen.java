@@ -3,7 +3,6 @@ package dev.materialshare.client;
 import dev.materialshare.common.Packets;
 import dev.materialshare.common.ProjectRegistry;
 import fi.dy.masa.litematica.materials.MaterialListBase;
-import fi.dy.masa.malilib.gui.GuiConfirmAction;
 import fi.dy.masa.malilib.gui.Message;
 import fi.dy.masa.malilib.interfaces.IConfirmationListener;
 import fi.dy.masa.malilib.util.InfoUtils;
@@ -72,7 +71,7 @@ public class TrashScreen extends SearchListScreen<Packets.TrashEntry> {
 
     private void confirmPurge(Packets.TrashEntry entry) {
         TrashScreen self = this;
-        openGui(new GuiConfirmAction(320, Lang.t("trash.purge.title"), new IConfirmationListener() {
+        openGui(new NeoConfirm(320, Lang.t("trash.purge.title"), new IConfirmationListener() {
             @Override
             public boolean onActionConfirmed() {
                 ClientNet.sendTrashPurge(entry.id());

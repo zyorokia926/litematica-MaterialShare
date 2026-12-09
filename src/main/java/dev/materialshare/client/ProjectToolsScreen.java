@@ -3,7 +3,6 @@ package dev.materialshare.client;
 import dev.materialshare.client.config.Configs;
 import dev.materialshare.client.config.ConfigScreen;
 import dev.materialshare.common.Project;
-import fi.dy.masa.malilib.gui.GuiConfirmAction;
 import fi.dy.masa.malilib.interfaces.IConfirmationListener;
 import fi.dy.masa.litematica.materials.MaterialListBase;
 import java.util.ArrayList;
@@ -65,6 +64,8 @@ class ProjectToolsScreen extends GridScreen {
                 Lang.t("act.storage.tip"), () -> openGui(new StorageScreen(me, p.name(), 0, "")), need));
         view.add(Cell.when(has, Lang.t("act.zones", has ? ClientProjectCache.zones(p.name()).size() : 0),
                 Lang.t("act.zones.tip"), () -> openGui(new ZoneScreen(materialList, me, p.name(), 0, "")), need));
+        view.add(Cell.when(has, Lang.t("act.preview3d"), Lang.t("act.preview3d.tip"),
+                () -> openGui(new Preview3dScreen(materialList, me, p.name())), need));
         view.add(Cell.when(has, Lang.t("act.breakdown"), Lang.t("act.breakdown.tip"), () -> openGui(new BreakdownScreen(me, p.name(), 0, "")), need));
         view.add(Cell.of(Lang.t("overview.mine"), Lang.t("overview.mine.tip"), () -> openGui(new MyAssignmentsScreen(me, null, 0, ""))));
 
@@ -142,7 +143,7 @@ class ProjectToolsScreen extends GridScreen {
             return;
         }
         String name = p.name();
-        openGui(new GuiConfirmAction(320, Lang.t("resetplayer.title"), new IConfirmationListener() {
+        openGui(new NeoConfirm(320, Lang.t("resetplayer.title"), new IConfirmationListener() {
             @Override
             public boolean onActionConfirmed() {
                 ClientNet.sendResetPlayer(name, who);
@@ -169,7 +170,7 @@ class ProjectToolsScreen extends GridScreen {
                 collected += e.collectedTotal();
             }
         }
-        openGui(new GuiConfirmAction(320, Lang.t("reset.title"), new IConfirmationListener() {
+        openGui(new NeoConfirm(320, Lang.t("reset.title"), new IConfirmationListener() {
             @Override
             public boolean onActionConfirmed() {
                 ClientNet.sendResetClaims(name);
