@@ -7,19 +7,25 @@ plugins {
 group = 'dev.materialshare'
 version = '0.11.0'
 
+// the Paper version to build for: gradle jar -Pmc=1.20.4 (1.19.4 when left out). 1.20.5 and later need Java 21.
+def mc = (findProperty('mc') ?: '1.19.4').toString()
+def mcParts = mc.tokenize('.').collect { it as int } + [0, 0]
+def java21 = mcParts[1] > 20 || (mcParts[1] == 20 && mcParts[2] >= 5)
+
 repositories {
     mavenCentral()
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:1.19.4-R0.1-SNAPSHOT'
+    // 1.20.5: its API needs a snapshot (adventure-bom 4.17.0-SNAPSHOT) that is gone; the API of 1.20.6 is the same for this plugin
+    compileOnly "io.papermc.paper:paper-api:${mc == '1.20.5' ? '1.20.6' : mc}-R0.1-SNAPSHOT"
 }
 
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 17
+    options.release = java21 ? 21 : 17
 }
 
 // the shared code, copied as it is (ModRequirements is left out: it asks the Fabric side which mods are there)
@@ -48,7 +54,7 @@ sourceSets {
 }
 
 jar {
-    archiveFileName = "litematica-materialshare-paper-${version}+1.19.4.jar"
+    archiveFileName = "litematica-materialshare-paper-${version}+${mc}.jar"
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
