@@ -51,6 +51,14 @@ public final class Configs {
         public static final ConfigBoolean SHOW_STORAGE = new ConfigBoolean("materialshareShowStorage", true,
                 "Draws the storage boxes of the selected schematic in the world, each in its own colour.",
                 "Show the storage boxes in the world");
+        public static final ConfigBoolean SHOW_SITE = new ConfigBoolean("materialshareShowSite", false,
+                "Paints the blocks of the selected schematic that are not placed yet in the colour of who collects the item (grey: nobody), and outlines wrong blocks in red. Only near you.",
+                "Paint the site in the colours of the people");
+        public static final ConfigInteger SITE_DISTANCE = new ConfigInteger("materialshareSiteDistance", 48, 8, 128,
+                "How far from you the site is painted (in blocks).");
+        public static final ConfigBoolean COUNT_PLACED = new ConfigBoolean("materialshareCountPlaced", true,
+                "Counts the correctly placed blocks of the selected schematic in the loaded chunks and shares the numbers with everybody.",
+                "Count and share the placed blocks");
         public static final ConfigBoolean SHOW_STACKS = new ConfigBoolean("materialshareShowStacks", true,
                 "Also shows counts as stacks (for example 10 stacks + 60) in the tooltips.", "Show counts as stacks too");
         public static final ConfigBoolean AUTO_IMPORT = new ConfigBoolean("materialshareAutoImport", true,
@@ -68,7 +76,7 @@ public final class Configs {
                 "Amount changed per wheel step with Shift held (64 = one stack).");
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(SHOW_OVERLAY, SHOW_FACES,
-                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_TASKS_HUD, SHOW_STORAGE, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
+                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_TASKS_HUD, SHOW_STORAGE, SHOW_SITE, SITE_DISTANCE, COUNT_PLACED, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
                 WHEEL_STEP_SHIFT);
 
         private Generic() {
@@ -119,12 +127,14 @@ public final class Configs {
         public static final ConfigHotkey CLEAR_STORAGE_MARKS = new ConfigHotkey("materialshareClearStorageMarks", "",
                 KeybindSettings.RELEASE_EXCLUSIVE, "Takes away the two storage corner marks (for a corner marked by mistake).",
                 "Clear the storage corner marks");
+        public static final ConfigHotkey TOGGLE_SITE = new ConfigHotkey("materialshareToggleSite", "",
+                KeybindSettings.RELEASE_EXCLUSIVE, "Shows or hides the colours of the people on the site.", "Toggle the site colours");
         public static final ConfigHotkey OPEN_HELP = new ConfigHotkey("materialshareOpenHelp", "",
                 KeybindSettings.RELEASE_EXCLUSIVE, "Opens the how-to screen at any time.", "Open the how-to");
 
         public static final ImmutableList<IHotkey> HOTKEY_LIST = ImmutableList.of(OPEN_CONFIG_GUI,
                 OPEN_PROJECT_SCREEN, OPEN_BREAKDOWN, TOGGLE_OVERLAY, TOGGLE_HUD, CLAIM_HELD, UNDO, CYCLE_FILTER,
-                MARK_STORAGE_A, MARK_STORAGE_B, CLEAR_STORAGE_MARKS, OPEN_HELP);
+                MARK_STORAGE_A, MARK_STORAGE_B, CLEAR_STORAGE_MARKS, TOGGLE_SITE, OPEN_HELP);
 
         private Hotkeys() {
         }

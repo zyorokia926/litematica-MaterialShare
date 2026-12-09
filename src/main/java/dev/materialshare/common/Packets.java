@@ -91,6 +91,12 @@ public final class Packets {
     public static final Identifier TRADES = id("trades");
     /** from project, item, source player (nobody = the storage), to project, count: take spare items for another project. */
     public static final Identifier TRADE_TAKE = id("trade_take");
+    /** project, then columns of the site (chunk key + counts of correctly placed pieces): what the sender counted. */
+    public static final Identifier PLACED_REPORT = id("placed_report");
+    /** Server to everybody: project, placed pieces per item over the whole site, time and who counted last. */
+    public static final Identifier PLACED = id("placed");
+    /** Site columns per PLACED_REPORT packet. */
+    public static final int PLACED_CHUNK = 32;
     public static final int TASK_ASSIGN = 0;
     public static final int TASK_STATE = 1;
     /** Cards per TASKS_SET packet: even nine long ingredient names each stay far below the 32767-byte client limit. */
@@ -469,6 +475,48 @@ public final class Packets {
             list.add(new Trade.Proposal(from, itemId, NOBODY.equals(source) ? null : source, spare, to, buf.readVarInt()));
         }
         return list;
+    }
+
+    public record PlacedReport(String project, Map<String, Map<String, Integer>> chunks) {
+    }
+
+    public static void writePlacedReport(PacketByteBuf buf, String project, Map<String, Map<String, Integer>> chunks) {
+        buf.writeString(project, MAX_STRING);
+        buf.writeVarInt(chunks.size());
+        chunks.forEach((key, counts) -> {
+            buf.writeString(key, MAX_STRING);
+            writeCounts(buf, counts);
+        });
+    }
+
+    public static PlacedReport readPlacedReport(PacketByteBuf buf) {
+        String project = buf.readString(MAX_STRING);
+        int n = buf.readVarInt();
+        Map<String, Map<String, Integer>> chunks = new LinkedHashMap<>();
+        if (n >= 0 && n <= PLACED_CHUNK) {
+            for (int i = 0; i < n; i++) {
+                chunks.put(buf.readString(MAX_STRING), readCounts(buf));
+            }
+        }
+        return new PlacedReport(project, chunks);
+    }
+
+    public record PlacedData(String project, Map<String, Integer> totals, long time, UUID by) {
+    }
+
+    public static void writePlaced(PacketByteBuf buf, Project project) {
+        buf.writeString(project.name(), MAX_STRING);
+        writeCounts(buf, project.placedTotals());
+        buf.writeLong(project.placedTime());
+        buf.writeUuid(project.placedBy() == null ? NOBODY : project.placedBy());
+    }
+
+    public static PlacedData readPlaced(PacketByteBuf buf) {
+        String project = buf.readString(MAX_STRING);
+        Map<String, Integer> totals = readCounts(buf);
+        long time = buf.readLong();
+        UUID by = buf.readUuid();
+        return new PlacedData(project, totals, time, NOBODY.equals(by) ? null : by);
     }
 
     /** What a TRADE_TAKE asks for: up to {@code count} pieces of a proposal. */

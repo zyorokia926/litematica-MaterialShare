@@ -142,6 +142,25 @@ public class MaterialShareState extends PersistentState {
             lent.add(i);
         });
         p.put("lent", lent);
+        NbtList site = new NbtList();
+        project.placedChunks().forEach((key, counts) -> {
+            NbtCompound c = new NbtCompound();
+            c.putString("chunk", key);
+            NbtList items = new NbtList();
+            counts.forEach((id, n) -> {
+                NbtCompound i = new NbtCompound();
+                i.putString("id", id);
+                i.putInt("n", n);
+                items.add(i);
+            });
+            c.put("items", items);
+            site.add(c);
+        });
+        p.put("placed", site);
+        p.putLong("placedTime", project.placedTime());
+        if (project.placedBy() != null) {
+            p.putUuid("placedBy", project.placedBy());
+        }
         NbtList activity = new NbtList();
         project.activity().forEach((who, time) -> {
             NbtCompound c = new NbtCompound();
@@ -248,6 +267,18 @@ public class MaterialShareState extends PersistentState {
             }
             project.storage().setChunk(cc.getString("chunk"), counts);
         }
+        for (NbtElement se : p.getList("placed", NbtElement.COMPOUND_TYPE)) {
+            NbtCompound sc = (NbtCompound) se;
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            for (NbtElement ie : sc.getList("items", NbtElement.COMPOUND_TYPE)) {
+                NbtCompound ic = (NbtCompound) ie;
+                counts.put(ic.getString("id"), ic.getInt("n"));
+            }
+            if (!counts.isEmpty() && project.placedChunks().size() < Project.MAX_PLACED_CHUNKS) {
+                project.placedChunks().put(sc.getString("chunk"), counts);
+            }
+        }
+        project.setPlacedStamp(p.getLong("placedTime"), p.containsUuid("placedBy") ? p.getUuid("placedBy") : null);
         for (NbtElement le : p.getList("lent", NbtElement.COMPOUND_TYPE)) {
             NbtCompound lc = (NbtCompound) le;
             project.storage().lend(lc.getString("id"), lc.getInt("n"));

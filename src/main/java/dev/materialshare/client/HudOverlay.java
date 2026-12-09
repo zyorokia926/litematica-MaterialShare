@@ -109,7 +109,10 @@ public final class HudOverlay {
         var zone = ClientProjectCache.chosenZone(project.get().name());
         int percent = zone.isPresent() ? zone.get().percent(project.get()) : project.get().totalRequired() == 0 ? 0
                 : (int) (100L * project.get().totalCollected() / project.get().totalRequired());
-        String title = project.get().name() + (zone.isPresent() ? " §e[" + zone.get().name() + "]§r" : "") + "  §7" + percent + "%";
+        int placed = ClientProjectCache.totalPlaced(project.get());
+        String title = project.get().name() + (zone.isPresent() ? " §e[" + zone.get().name() + "]§r" : "") + "  §7" + percent + "%"
+                + (placed > 0 && zone.isEmpty() && project.get().totalRequired() > 0
+                        ? "  §b" + Lang.t("hud.placed", (int) (100L * placed / project.get().totalRequired())) : "");
         return layoutOf(client, title, lines, percent);
     }
 

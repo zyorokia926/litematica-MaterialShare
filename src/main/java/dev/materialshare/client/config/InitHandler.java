@@ -28,6 +28,7 @@ public class InitHandler implements IInitializationHandler {
             return true;
         });
         Configs.Hotkeys.TOGGLE_HUD.getKeybind().setCallback(new KeyCallbackToggleBoolean(Configs.Generic.SHOW_HUD));
+        Configs.Hotkeys.TOGGLE_SITE.getKeybind().setCallback(new KeyCallbackToggleBoolean(Configs.Generic.SHOW_SITE));
         Configs.Hotkeys.CLAIM_HELD.getKeybind().setCallback((action, key) -> {
             dev.materialshare.client.Importer.claimHeld();
             return true;

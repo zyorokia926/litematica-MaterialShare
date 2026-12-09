@@ -236,6 +236,29 @@ public final class ClientProjectCache {
         return REMOVED.getOrDefault(project, java.util.List.of());
     }
 
+    private static final Map<String, dev.materialshare.common.Packets.PlacedData> PLACED = new LinkedHashMap<>();
+
+    static void setPlaced(dev.materialshare.common.Packets.PlacedData data) {
+        PLACED.put(data.project(), data);
+        version++;
+    }
+
+    /** What the players counted as placed on the site of a project (item id to pieces; empty when nobody counted yet). */
+    public static Map<String, Integer> placed(String project) {
+        var data = PLACED.get(project);
+        return data == null ? Map.of() : data.totals();
+    }
+
+    /** Placed pieces of a project in all, each item counting at most its required amount. */
+    public static int totalPlaced(Project project) {
+        Map<String, Integer> placed = placed(project.name());
+        long sum = 0;
+        for (var e : project.items().entrySet()) {
+            sum += Math.min(placed.getOrDefault(e.getKey(), 0), e.getValue().required());
+        }
+        return (int) Math.min(sum, Integer.MAX_VALUE);
+    }
+
     private static java.util.List<dev.materialshare.common.Trade.Proposal> trades = java.util.List.of();
     private static int tradesVersion;
 
@@ -346,6 +369,7 @@ public final class ClientProjectCache {
         trash = java.util.List.of();
         feed = java.util.List.of();
         trades = java.util.List.of();
+        PLACED.clear();
         SURPLUS.clear();
         STORAGE.clear();
         ACTIVITY.clear();

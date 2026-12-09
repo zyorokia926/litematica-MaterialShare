@@ -43,6 +43,7 @@ public final class ServerNet {
         registerStorage();
         registerTasks();
         registerTrades();
+        registerPlaced();
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             LAST_TRADE.remove(handler.getPlayer().getUuid());
@@ -558,6 +559,11 @@ public final class ServerNet {
                 Packets.writeTasks(tasks, project);
                 send(player, Packets.TASKS, tasks);
             }
+            if (!project.placedChunks().isEmpty()) {
+                PacketByteBuf placed = new PacketByteBuf(Unpooled.buffer());
+                Packets.writePlaced(placed, project);
+                send(player, Packets.PLACED, placed);
+            }
         }
     }
 
@@ -803,6 +809,31 @@ public final class ServerNet {
                 sendTrades(player, state, take.to());
             });
         });
+    }
+
+    /** The placed counts of the site that the players' clients send (each counts the columns it has loaded). */
+    private static void registerPlaced() {
+        dev.materialshare.McNet.receive(Packets.PLACED_REPORT, (server, player, handler, buf, sender) -> {
+            Packets.PlacedReport report = Packets.readPlacedReport(buf);
+            server.execute(() -> {
+                MaterialShareState state = MaterialShareState.get(server);
+                state.registry().get(report.project()).ifPresent(project -> {
+                    boolean changed = false;
+                    for (Map.Entry<String, Map<String, Integer>> c : report.chunks().entrySet()) {
+                        changed |= project.setPlacedChunk(c.getKey(), c.getValue());
+                    }
+                    if (changed) {
+                        project.setPlacedStamp(System.currentTimeMillis(), player.getUuid());
+                        state.markDirty();
+                        broadcastPlaced(server, project);
+                    }
+                });
+            });
+        });
+    }
+
+    static void broadcastPlaced(MinecraftServer server, Project project) {
+        broadcast(server, Packets.PLACED, out -> Packets.writePlaced(out, project));
     }
 
     private static void sendTrades(ServerPlayerEntity player, MaterialShareState state, String first) {

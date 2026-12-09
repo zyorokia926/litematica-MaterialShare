@@ -28,9 +28,11 @@ public final class ClientNet implements ClientModInitializer {
         ticks.register(Notifier::tick);
         ticks.register(Importer::tick);
         ticks.register(Pickup::tick);
+        ticks.register(SitePaint::tick);
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(Pickup::onScreenInit);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(HudOverlay::render);
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(StorageRender::render);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(SitePaint::render);
         dev.materialshare.McClientCompat.registerCommands();
     }
 
@@ -128,6 +130,11 @@ public final class ClientNet implements ClientModInitializer {
         dev.materialshare.McClientNet.receive(Packets.SURPLUS, (client, handler, buf, sender) -> {
             Packets.SurplusList list = Packets.readSurplus(buf);
             client.execute(() -> ClientProjectCache.setSurplus(list));
+        });
+
+        dev.materialshare.McClientNet.receive(Packets.PLACED, (client, handler, buf, sender) -> {
+            var data = Packets.readPlaced(buf);
+            client.execute(() -> ClientProjectCache.setPlaced(data));
         });
 
         dev.materialshare.McClientNet.receive(Packets.TRADES, (client, handler, buf, sender) -> {
@@ -440,6 +447,18 @@ public final class ClientNet implements ClientModInitializer {
         buf.writeUuid(from);
         buf.writeVarInt(n);
         dev.materialshare.McClientNet.send(Packets.TAKE_SURPLUS, buf);
+    }
+
+    /** What this client counted on the site: columns (chunk key to placed pieces), sent in parts. */
+    static void sendPlaced(String project, Map<String, Map<String, Integer>> chunks) {
+        java.util.List<Map.Entry<String, Map<String, Integer>>> all = new ArrayList<>(chunks.entrySet());
+        for (int from = 0; from < all.size(); from += Packets.PLACED_CHUNK) {
+            Map<String, Map<String, Integer>> part = new java.util.LinkedHashMap<>();
+            all.subList(from, Math.min(all.size(), from + Packets.PLACED_CHUNK)).forEach(e -> part.put(e.getKey(), e.getValue()));
+            PacketByteBuf buf = PacketByteBufs.create();
+            Packets.writePlacedReport(buf, project, part);
+            dev.materialshare.McClientNet.send(Packets.PLACED_REPORT, buf);
+        }
     }
 
     /** Asks for the proposals of sharing between projects; those for {@code first} come at the top. */

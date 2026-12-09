@@ -65,6 +65,8 @@ public final class WebReport {
         o.addProperty("note", p.note());
         o.addProperty("required", p.totalRequired());
         o.addProperty("collected", p.totalCollected());
+        o.addProperty("placed", p.totalPlaced());
+        Map<String, Integer> placed = p.placedTotals();
         long last = 0;
         for (long t : p.activity().values()) {
             last = Math.max(last, t);
@@ -78,6 +80,7 @@ public final class WebReport {
             i.addProperty("name", itemName.apply(me.getKey()));
             i.addProperty("required", e.required());
             i.addProperty("collected", Math.min(e.collectedTotal(), Integer.MAX_VALUE));
+            i.addProperty("placed", placed.getOrDefault(me.getKey(), 0));
             i.addProperty("priority", e.priority());
             i.addProperty("mine", e.claims().containsKey(viewer));
             JsonArray people = new JsonArray();

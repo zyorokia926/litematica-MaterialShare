@@ -337,12 +337,81 @@ public final class Project {
             surplus.forEach((id, m) -> copy.surplus.put(id, new LinkedHashMap<>(m)));
             copy.activity.putAll(activity);
             copy.tasks.load(tasks.cards());
+            placed.forEach((k, v) -> copy.placed.put(k, new LinkedHashMap<>(v)));
+            copy.placedTime = placedTime;
+            copy.placedBy = placedBy;
         }
         copy.storage.areas().addAll(storage.areas());
         if (everything) {
             copy.storage.chunks().putAll(storage.copy().chunks());
         }
         return copy;
+    }
+
+    /** The site is counted in columns of 16 x 16 blocks; a project keeps this many columns at most. */
+    public static final int MAX_PLACED_CHUNKS = 8192;
+    /** What the players counted on the site: chunk key to (item id to correctly placed pieces). */
+    private final Map<String, Map<String, Integer>> placed = new LinkedHashMap<>();
+    private long placedTime;
+    private UUID placedBy;
+
+    public Map<String, Map<String, Integer>> placedChunks() {
+        return placed;
+    }
+
+    /** When the placed counts last changed, and who counted them (null: nobody yet). */
+    public long placedTime() {
+        return placedTime;
+    }
+
+    public UUID placedBy() {
+        return placedBy;
+    }
+
+    public void setPlacedStamp(long time, UUID who) {
+        placedTime = time;
+        placedBy = who;
+    }
+
+    /** What one column of the site holds now (only items of this project count). Returns whether that changed anything. */
+    public boolean setPlacedChunk(String key, Map<String, Integer> counts) {
+        if (key == null || key.isEmpty() || key.length() > 128) {
+            return false;
+        }
+        Map<String, Integer> clean = new LinkedHashMap<>();
+        counts.forEach((id, n) -> {
+            if (n != null && n > 0 && items.containsKey(id)) {
+                clean.put(id, n);
+            }
+        });
+        Map<String, Integer> before = placed.get(key);
+        if (clean.isEmpty()) {
+            return placed.remove(key) != null;
+        }
+        if (clean.equals(before) || before == null && placed.size() >= MAX_PLACED_CHUNKS) {
+            return false;
+        }
+        placed.put(key, clean);
+        return true;
+    }
+
+    /** The placed pieces of every item over all counted columns. */
+    public Map<String, Integer> placedTotals() {
+        Map<String, Integer> total = new LinkedHashMap<>();
+        for (Map<String, Integer> counts : placed.values()) {
+            counts.forEach((id, n) -> total.merge(id, n, (a, b) -> (int) Math.min((long) a + b, Integer.MAX_VALUE)));
+        }
+        return total;
+    }
+
+    /** How many pieces are placed in all (each item counts at most its required amount). */
+    public int totalPlaced() {
+        Map<String, Integer> totals = placedTotals();
+        long sum = 0;
+        for (Map.Entry<String, Entry> e : items.entrySet()) {
+            sum += Math.min(totals.getOrDefault(e.getKey(), 0), e.getValue().required());
+        }
+        return (int) Math.min(sum, Integer.MAX_VALUE);
     }
 
     public Map<String, Map<UUID, Integer>> surplus() {

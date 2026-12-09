@@ -40,6 +40,7 @@
 | 自分の合計 | 自分の担当を素材ごとに合計 | [↓](#f-ja-totals) |
 | 保管場所と納品 | チェストの範囲を登録し、中身と納品者を記録する | [↓](#f-ja-storage) |
 | ゾーン(段ごとに集める) | 設計図を高さで区切り、選んだゾーンの素材だけを出す | [↓](#f-ja-zone) |
+| 現場を担当者の色で塗る | まだ置いていないブロックを、担当者の色で見る | [↓](#f-ja-site) |
 | 統計と履歴 | 誰がどれだけ集めたか、誰が何をしたか | [↓](#f-ja-stats) |
 | 素材の設定 | 優先、代用のメモ、分担、削除 | [↓](#f-ja-items) |
 | 余りを共有する | 持て余している素材を、みんなに知らせる | [↓](#f-ja-surplus) |
@@ -274,6 +275,20 @@
 >
 > </details>
 
+<a id="f-ja-site"></a>
+
+### 現場を担当者の色で塗る
+
+> <details>
+> <summary><b>まだ置いていないブロックを、担当者の色で見る</b></summary>
+>
+>
+> - 建てている現場で、まだ置いていないブロックを、その素材の担当者の色で薄く塗ります。誰の担当が遅れているかが、目で分かります。担当が複数の素材は、集めた数の割合でまだらに、担当のいない素材は灰色に塗ります。違うブロックが置いてある所は、赤い枠で囲みます。置き済みの所は塗りません。
+> - Litematica で選んでいる配置(表示がオンのもの)と、実際の世界を比べます。読み込まれているチャンクだけを、少しずつ数えます。設定の「現場を担当者の色で塗る」(初期値はオフ)か、ホットキー「現場の色の表示を切り替える」で表示を切り替えます。塗る範囲は、自分から「現場を塗る範囲」ブロックまで(初期値 48)です。
+> - 正しく置いたブロックの数は、素材ごとに数えて、サーバーで全員に共有します(設定の「置いた数を数えて共有する」。初期値はオン)。HUD の見出しに「置いた ○%」、ウェブ画面に「置いた数」が出ます。数は、最後にそのチャンクを数えた人の値です。
+>
+> </details>
+
 <a id="f-ja-stats"></a>
 
 ### 統計と履歴
@@ -380,6 +395,7 @@
 > - 担当の列や顔の表示、ツールチップ、完了や割り当ての通知、ホイールの増減量、納品の段階を使うか、HUD(残り表示)とその位置、HUD に作業カードを出すか、保管場所の表示、エンダーチェストも数えるか、などを変えられます。
 > - 画面のアニメーション(画面が移り変わるときの光の線、ボタンの光、押したときの波、数字が変わるときの動き、確認画面が開いて畳まれる動き、完成の知らせの紙吹雪)は、「Animate the screens」で止められます(見た目だけで、遊びには関係しません)。キーボードでも操作できます: Tab / Shift+Tab でボタンや入力欄を順に選び、矢印キーで隣のボタンへ、Enter か Space で押します。
 > - 「ホットキー」のタブでは、設定画面、設計図画面、原材料、担当列の切り替え、残り表示の切り替え、持っているアイテムを担当にする、元に戻す、絞り込みの切り替え、保管場所の角A・B、角の印を消す、使い方、のキーを決められます。
+> - 現場を担当者の色で塗る表示、その範囲、置いた数を数えて共有するかも、ここで変えます(ホットキー「現場の色の表示を切り替える」もあります)。
 >
 > </details>
 
@@ -477,6 +493,10 @@
 > | 使い方を開く | 使い方の画面を、いつでも開きます。 |
 > | 保管場所の角の印を消す | 角AとBの印を消します(間違えて印をつけたときに使います)。 |
 > | 作業カードを HUD に出す | 自分が担当で、済んでいない作業カードも、HUD に出します。 |
+> | 現場を担当者の色で塗る | 選んでいる設計図の、まだ置いていないブロックを担当者の色で塗ります(担当なしは灰色)。違うブロックは赤い枠で囲みます。自分の近くだけです。 |
+> | 現場を塗る範囲 | 自分から何ブロックまでを塗るか。 |
+> | 置いた数を数えて共有する | 読み込まれているチャンクで、選んでいる設計図の正しく置いたブロックを数え、全員と共有します。 |
+> | 現場の色の表示を切り替える | 現場を担当者の色で塗る表示を、出したり消したりします。 |
 >
 > </details>
 <!-- FEATURES-JA:END -->
@@ -620,6 +640,7 @@ This add-on puts **who takes an item and how much they have collected** right in
 | My totals | Everything you still have to collect, added up | [↓](#f-en-totals) |
 | Storage boxes | Registering chest areas; contents and who handed in | [↓](#f-en-storage) |
 | Zones (collect layer by layer) | Split the schematic by height and show only the chosen zone's items | [↓](#f-en-zone) |
+| The site in the colours of the people | See the blocks not placed yet in the colour of who collects them | [↓](#f-en-site) |
 | Stats and history | Who collected how much, and who did what | [↓](#f-en-stats) |
 | Item settings | Priority, substitute notes, split and removal | [↓](#f-en-items) |
 | Spare items | Telling the others about items you have too many of | [↓](#f-en-surplus) |
@@ -854,6 +875,20 @@ Press an entry to open its explanation and pictures.
 >
 > </details>
 
+<a id="f-en-site"></a>
+
+### The site in the colours of the people
+
+> <details>
+> <summary><b>See the blocks not placed yet in the colour of who collects them</b></summary>
+>
+>
+> - On the building site, the blocks that are not placed yet are painted lightly in the colour of who collects the item, so you see whose part is behind. Items several people collect get a pattern as big as their shares, items nobody collects are grey. Where a wrong block stands, a red outline shows. Placed blocks are not painted.
+> - The placement selected in Litematica (with rendering on) is compared with the world, a little at a time, in the loaded chunks only. Turn it on with the setting "Paint the site in the colours of the people" (off at first) or the hotkey "Toggle the site colours". It paints up to "Site distance" blocks around you (48 at first).
+> - The correctly placed blocks are counted per item and shared with everybody through the server (setting "Count and share the placed blocks", on at first). The HUD title shows "placed …%", the web page the placed count. A number is what the last person who counted that chunk saw.
+>
+> </details>
+
 <a id="f-en-stats"></a>
 
 ### Stats and history
@@ -960,6 +995,7 @@ Press an entry to open its explanation and pictures.
 > - You can change the assignment column and faces, tooltips, completion and assignment notices, the wheel steps, whether the hand-in step is used, the HUD (remaining items) and its place, whether your work cards show in the HUD, the storage boxes in the world, whether your ender chest is counted, and more.
 > - The animations of the screens (the line of light when one screen gives way to another, the glow of the buttons, the wave of a click, the rolling numbers, the questions that unfold and fold away, the paper of a finished project) can be stopped with "Animate the screens" (only looks, they never touch the game). The screens also work with the keyboard: Tab / Shift+Tab go through the buttons and text boxes, the arrow keys move to the next button, Enter or Space presses it.
 > - The "Hotkeys" tab sets keys for the settings screen, the schematic screen, raw materials, toggling the column, toggling the corner list, taking the item you hold, undo, cycling the filter, storage corners A and B, clearing the corner marks, and this guide.
+> - The site colours, how far they reach and whether the placed blocks are counted and shared are set here too (there is also the hotkey "Toggle the site colours").
 >
 > </details>
 
@@ -1057,6 +1093,10 @@ Press an entry to open its explanation and pictures.
 > | Open the how-to | Opens the how-to screen at any time. |
 > | Clear the storage corner marks | Takes away the marks of corners A and B (for a corner marked by mistake). |
 > | Show my work cards in the HUD | Also shows the cards of the work plan that are yours and not done yet in the HUD. |
+> | Paint the site in the colours of the people | Paints the blocks of the selected schematic that are not placed yet in the colour of who collects the item (grey: nobody), and outlines wrong blocks in red. Only near you. |
+> | Site distance | How far from you the site is painted (in blocks). |
+> | Count and share the placed blocks | Counts the correctly placed blocks of the selected schematic in the loaded chunks and shares the numbers with everybody. |
+> | Toggle the site colours | Shows or hides the colours of the people on the site. |
 >
 > </details>
 <!-- FEATURES-EN:END -->
