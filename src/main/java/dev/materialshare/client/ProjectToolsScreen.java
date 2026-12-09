@@ -18,6 +18,14 @@ class ProjectToolsScreen extends GridScreen {
         this.materialList = materialList;
     }
 
+    /** "Drop idle: 7 days" / "off" / "server: 3 days". */
+    private static String idleLabel(String project) {
+        var rules = ClientExtras.rules(project);
+        int days = rules.days() < 0 ? rules.serverDays() : rules.days();
+        String value = days <= 0 ? Lang.t("act.idle.off") : Lang.t("act.idle.days", days);
+        return Lang.t("act.idle", rules.days() < 0 ? Lang.t("act.idle.server", value) : value);
+    }
+
     @Override
     String info() {
         Project p = ClientProjectCache.selected().orElse(null);
@@ -86,6 +94,13 @@ class ProjectToolsScreen extends GridScreen {
         copy.add(Cell.of(Lang.t("act.backup"), Lang.t("act.backup.tip"), () -> ProjectCopy.backup(materialList)));
 
         List<Cell> manage = new ArrayList<>();
+        manage.add(Cell.when(has, idleLabel(p.name()), Lang.t("act.idle.tip"), () -> {
+            var rules = ClientExtras.rules(p.name());
+            int next = dev.materialshare.common.Release.nextDays(rules.days());
+            ClientNet.sendIdleDays(p.name(), next);
+            ClientExtras.setRules(new dev.materialshare.common.Packets.ReleaseRules(p.name(), next, rules.serverDays(), rules.deadlines()));
+            initGui();
+        }, need));
         manage.add(Cell.when(has, Lang.t("act.note"), Lang.t("act.note.tip"), () -> ProjectActions.editNote(me, p), need));
         manage.add(Cell.when(has, Lang.t("act.update"), Lang.t("act.update.tip"), () -> ProjectActions.updateFromSchematic(materialList, p, me), need));
         manage.add(Cell.when(has, Lang.t("act.clone"), Lang.t("act.clone.tip"), () -> ProjectActions.clone(materialList, p, me, true), need));

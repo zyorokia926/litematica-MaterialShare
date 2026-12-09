@@ -1117,4 +1117,94 @@ public final class Packets {
         }
         return new WelcomeData(away, lines);
     }
+
+    // ---- 25: completion guesses, stale assignments, teammates in the 3D preview ----
+
+    /** Server to everybody: for each project, pieces per day and the expected time of completion ({@link Eta}). */
+    public static final Identifier ETA = id("eta");
+    /** Server to everybody: project, its idle days (-1 = the server's), the server's days, and the deadlines. */
+    public static final Identifier RELEASE_RULES = id("release_rules");
+    /** project, days (-1 = the server's): after how many idle days assignments with nothing collected are dropped. */
+    public static final Identifier IDLE_DAYS = id("idle_days");
+    /** project, item, player, time (0 = none): the deadline of one assignment. */
+    public static final Identifier DEADLINE = id("deadline");
+    /** boolean: the 3D preview was opened (true) or closed. */
+    public static final Identifier WATCH_POSITIONS = id("watch_positions");
+    /** Server to a watcher, every second: the other players of the same world with this mod and where they are. */
+    public static final Identifier POSITIONS = id("positions");
+
+    public static final int MAX_POSITIONS = 64;
+
+    public record EtaEntry(String project, Eta.Guess guess) {
+    }
+
+    public static void writeEta(PacketByteBuf buf, java.util.List<EtaEntry> list) {
+        int n = Math.min(list.size(), ProjectRegistry.MAX_PROJECTS);
+        buf.writeVarInt(n);
+        for (int i = 0; i < n; i++) {
+            buf.writeString(list.get(i).project(), MAX_STRING);
+            buf.writeVarInt(list.get(i).guess().perDay());
+            buf.writeVarLong(list.get(i).guess().at());
+        }
+    }
+
+    public static java.util.List<EtaEntry> readEta(PacketByteBuf buf) {
+        int n = Math.min(buf.readVarInt(), ProjectRegistry.MAX_PROJECTS);
+        java.util.List<EtaEntry> out = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            out.add(new EtaEntry(buf.readString(MAX_STRING), new Eta.Guess(buf.readVarInt(), buf.readVarLong())));
+        }
+        return out;
+    }
+
+    public record ReleaseRules(String project, int days, int serverDays, java.util.Map<String, Long> deadlines) {
+    }
+
+    public static void writeReleaseRules(PacketByteBuf buf, ReleaseRules r) {
+        buf.writeString(r.project(), MAX_STRING);
+        buf.writeVarInt(r.days() + 1);
+        buf.writeVarInt(r.serverDays());
+        int n = Math.min(r.deadlines().size(), Project.MAX_ITEMS);
+        buf.writeVarInt(n);
+        r.deadlines().entrySet().stream().limit(n).forEach(e -> {
+            buf.writeString(e.getKey(), MAX_STRING);
+            buf.writeVarLong(e.getValue());
+        });
+    }
+
+    public static ReleaseRules readReleaseRules(PacketByteBuf buf) {
+        String project = buf.readString(MAX_STRING);
+        int days = buf.readVarInt() - 1;
+        int serverDays = buf.readVarInt();
+        int n = Math.min(buf.readVarInt(), Project.MAX_ITEMS);
+        java.util.Map<String, Long> deadlines = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            deadlines.put(buf.readString(MAX_STRING), buf.readVarLong());
+        }
+        return new ReleaseRules(project, days, serverDays, deadlines);
+    }
+
+    public record Position(UUID player, double x, double y, double z) {
+    }
+
+    public static void writePositions(PacketByteBuf buf, java.util.List<Position> list) {
+        int n = Math.min(list.size(), MAX_POSITIONS);
+        buf.writeVarInt(n);
+        for (int i = 0; i < n; i++) {
+            Position p = list.get(i);
+            buf.writeUuid(p.player());
+            buf.writeDouble(p.x());
+            buf.writeDouble(p.y());
+            buf.writeDouble(p.z());
+        }
+    }
+
+    public static java.util.List<Position> readPositions(PacketByteBuf buf) {
+        int n = Math.min(buf.readVarInt(), MAX_POSITIONS);
+        java.util.List<Position> out = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            out.add(new Position(buf.readUuid(), buf.readDouble(), buf.readDouble(), buf.readDouble()));
+        }
+        return out;
+    }
 }

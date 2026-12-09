@@ -133,6 +133,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
     @Override
     public void initGui() {
         super.initGui();
+        ClientNet.sendWatchPositions(true);
         int backW = Lang.buttonWidth(this, Lang.t("common.back"), 60);
         addButton(new NeoButton(12, 28, backW, 20, Lang.t("common.back")), (b, mb) -> openGui(getParent()));
         sideW = Math.max(132, Math.min(220, (int) (this.width * 0.34F)));
@@ -381,8 +382,10 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
                 }
             }
             long t0 = System.nanoTime();
+            lastPv = null;
             draw3d(matrices, now);
             perf(System.nanoTime() - t0, now);
+            drawTeammates(matrices);
         }
 
         drawStatus(matrices, now);
@@ -651,6 +654,39 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
         }
         NeoGfx3d.endScene();
         NeoGfx.unclip();
+        lastPv = new Matrix4f(persp).mul(view);
+    }
+
+    /** persp × view of the last drawn frame, to put the others' faces where they stand. */
+    private Matrix4f lastPv;
+
+    /** The other players of this world (with the mod) as faces with their names, where they stand on the model. */
+    private void drawTeammates(MatrixStack matrices) {
+        if (lastPv == null || model == null) {
+            return;
+        }
+        var font = MinecraftClient.getInstance().textRenderer;
+        for (var pos : ClientExtras.positions()) {
+            float[] m = model.modelPoint(pos.x(), pos.y() + 1.8, pos.z());
+            if (m == null) {
+                continue;
+            }
+            Vector4f clip = lastPv.transform(new Vector4f(m[0], m[1], m[2], 1));
+            if (clip.w <= 0.01F) {
+                continue; // behind the camera
+            }
+            float nx = clip.x / clip.w;
+            float ny = clip.y / clip.w;
+            if (nx < -1 || nx > 1 || ny < -1 || ny > 1) {
+                continue;
+            }
+            int sx = (int) (px + 1 + (nx + 1) / 2 * (pw - 2));
+            int sy = (int) (py + 1 + (1 - ny) / 2 * (ph - 2));
+            dev.materialshare.McClientCompat.fill(matrices, sx - 5, sy - 5, sx + 5, sy + 5, 0xFFFFFFFF);
+            RowOverlay.drawFace(matrices, pos.player(), sx - 4, sy - 4);
+            String name = UiText.escapeFormat(ClientProjectCache.nameOf(pos.player()));
+            dev.materialshare.McClientCompat.text(font, matrices, name, sx - font.getWidth(name) / 2, sy - 15, 0xFFFFFFFF);
+        }
     }
 
     private static double distance(Preview3dModel.Chunk c, Vector3f cam) {
@@ -975,6 +1011,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
     @Override
     public void removed() {
         super.removed();
+        ClientNet.sendWatchPositions(false);
         closeModel();
     }
 

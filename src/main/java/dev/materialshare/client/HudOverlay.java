@@ -113,7 +113,7 @@ public final class HudOverlay {
         String title = project.get().name() + (zone.isPresent() ? " §e[" + zone.get().name() + "]§r" : "") + "  §7" + percent + "%"
                 + (placed > 0 && zone.isEmpty() && project.get().totalRequired() > 0
                         ? "  §b" + Lang.t("hud.placed", (int) (100L * placed / project.get().totalRequired())) : "")
-                + siteMarks() + myZones(project.get().name(), self);
+                + siteMarks() + myZones(project.get().name(), self) + etaShort(project.get().name());
         return layoutOf(client, title, lines, percent);
     }
 
@@ -128,6 +128,20 @@ public final class HudOverlay {
     }
 
     /** The wrong, wrongly turned and extra blocks near you, while the site is painted. */
+    /** The guessed day of completion, short, when the setting is on. */
+    private static String etaShort(String project) {
+        if (!Configs.Generic.HUD_ETA.getBooleanValue()) {
+            return "";
+        }
+        var g = ClientExtras.eta(project);
+        if (!g.known()) {
+            return "";
+        }
+        String date = java.time.Instant.ofEpochMilli(g.at()).atZone(java.time.ZoneId.systemDefault())
+                .format(java.time.format.DateTimeFormatter.ofPattern(Lang.t("eta.dateformat")));
+        return "  §b" + Lang.t("hud.eta", date);
+    }
+
     private static String siteMarks() {
         if (!Configs.Generic.SHOW_SITE.getBooleanValue() || !SitePaint.scanning()) {
             return "";

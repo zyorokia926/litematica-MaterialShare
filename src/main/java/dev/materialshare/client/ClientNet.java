@@ -137,6 +137,18 @@ public final class ClientNet implements ClientModInitializer {
             client.execute(() -> ClientProjectCache.setSurplus(list));
         });
 
+        dev.materialshare.McClientNet.receive(Packets.ETA, (client, handler, buf, sender) -> {
+            var list = Packets.readEta(buf);
+            client.execute(() -> ClientExtras.setEta(list));
+        });
+        dev.materialshare.McClientNet.receive(Packets.RELEASE_RULES, (client, handler, buf, sender) -> {
+            var rules = Packets.readReleaseRules(buf);
+            client.execute(() -> ClientExtras.setRules(rules));
+        });
+        dev.materialshare.McClientNet.receive(Packets.POSITIONS, (client, handler, buf, sender) -> {
+            var list = Packets.readPositions(buf);
+            client.execute(() -> ClientExtras.setPositions(list));
+        });
         dev.materialshare.McClientNet.receive(Packets.CHAT, (client, handler, buf, sender) -> {
             var line = Packets.readChat(buf);
             client.execute(() -> ProjectChatView.onChat(line));
@@ -491,6 +503,31 @@ public final class ClientNet implements ClientModInitializer {
     }
 
     /** Asks for the proposals of sharing between projects; those for {@code first} come at the top. */
+    static void sendIdleDays(String project, int days) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeString(project, Packets.MAX_STRING);
+        buf.writeVarInt(days + 1);
+        dev.materialshare.McClientNet.send(Packets.IDLE_DAYS, buf);
+    }
+
+    static void sendDeadline(String project, String item, java.util.UUID who, long at) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeString(project, Packets.MAX_STRING);
+        buf.writeString(item, Packets.MAX_STRING);
+        buf.writeUuid(who);
+        buf.writeVarLong(at);
+        dev.materialshare.McClientNet.send(Packets.DEADLINE, buf);
+    }
+
+    static void sendWatchPositions(boolean on) {
+        if (!dev.materialshare.McClientNet.canSend(Packets.WATCH_POSITIONS)) {
+            return;
+        }
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeBoolean(on);
+        dev.materialshare.McClientNet.send(Packets.WATCH_POSITIONS, buf);
+    }
+
     static void sendChat(String project, String text) {
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeString(project, Packets.MAX_STRING);

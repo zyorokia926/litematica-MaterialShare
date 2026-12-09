@@ -46,13 +46,25 @@ public final class WebReport {
      */
     public static String json(Collection<Project> all, UUID viewer, boolean admin, Map<UUID, String> names,
             Function<String, String> itemName, long now) {
+        return json(all, viewer, admin, names, itemName, now, name -> Eta.Guess.NONE);
+    }
+
+    /** With the guessed day of completion of each project ({@link Eta}). */
+    public static String json(Collection<Project> all, UUID viewer, boolean admin, Map<UUID, String> names,
+            Function<String, String> itemName, long now, Function<String, Eta.Guess> eta) {
         JsonObject root = new JsonObject();
         root.addProperty("time", now);
         root.addProperty("viewer", nameOf(names, viewer));
         root.addProperty("admin", admin);
         JsonArray projects = new JsonArray();
         for (Project p : visible(all, viewer, admin)) {
-            projects.add(project(p, viewer, names, itemName));
+            JsonObject o = project(p, viewer, names, itemName);
+            Eta.Guess g = eta.apply(p.name());
+            if (g.known()) {
+                o.addProperty("etaAt", g.at());
+                o.addProperty("etaPerDay", g.perDay());
+            }
+            projects.add(o);
         }
         root.add("projects", projects);
         return root.toString();

@@ -51,7 +51,8 @@ class StatsScreen extends SearchListScreen<Stats.PlayerStat> {
 
     @Override
     String helpText() {
-        return Lang.t("stats.help");
+        String eta = ClientExtras.etaText(project);
+        return (eta.isEmpty() ? "" : "§b" + eta + "§r\n") + Lang.t("stats.help");
     }
 
     @Override

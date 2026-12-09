@@ -10,7 +10,7 @@
     total: "全体", zones: "ゾーン", layers: "段", items: "素材", people: "人ごと", all: "すべて", missing: "足りない",
     mine: "自分の担当", done: "完了", search: "素材を探す", item: "素材", need: "必要", got: "集めた", who: "担当",
     nobody: "担当なし", placed: "置いた数", collected: "集めた数", kinds: "担当の種類", finished: "完了", share: "割合", priority: "優先",
-    lastActive: "最後の操作", readOnly: "見るだけのページです。30 秒ごとに新しくなります。", target: "目標"
+    lastActive: "最後の操作", eta: "このままだと揃う日", perDay: "1日に", readOnly: "見るだけのページです。30 秒ごとに新しくなります。", target: "目標"
   } : {
     loading: "Loading…", nokey: "This link has no key. Type /materialshare web in the game and open the link it shows.",
     badkey: "This link does not work (it may have been replaced). Type /materialshare web in the game and open the new link.",
@@ -19,7 +19,7 @@
     total: "Overall", zones: "Zones", layers: "layers", items: "Items", people: "Players", all: "All", missing: "Missing",
     mine: "Mine", done: "Done", search: "Find an item", item: "Item", need: "Needed", got: "Collected", who: "Taken by",
     nobody: "nobody", placed: "Placed", collected: "Collected", kinds: "Items", finished: "Done", share: "Share", priority: "priority",
-    lastActive: "Last action", readOnly: "Read-only page. Refreshes every 30 seconds.", target: "target"
+    lastActive: "Last action", eta: "Complete at this pace", perDay: "a day", readOnly: "Read-only page. Refreshes every 30 seconds.", target: "target"
   };
   document.documentElement.lang = JA ? "ja" : "en";
 
@@ -95,6 +95,10 @@
     head.appendChild(el("div", "muted", T.total + ": " + num(Math.min(p.collected, p.required)) + " / " + num(p.required)
       + " · " + T.lastActive + ": " + time(p.lastActive)
       + (p.placed > 0 ? " · " + T.placed + ": " + num(p.placed) + " (" + pct(p.placed, p.required) + "%)" : "")));
+    if (p.etaAt > 0) {
+      head.appendChild(el("div", "muted", T.eta + ": " + new Date(p.etaAt).toLocaleDateString(JA ? "ja-JP" : "en-US")
+        + " (" + (JA ? T.perDay + " " + num(p.etaPerDay) : num(p.etaPerDay) + " " + T.perDay) + ")"));
+    }
     if (p.note) head.appendChild(el("div", "", p.note));
     out.push(head);
 

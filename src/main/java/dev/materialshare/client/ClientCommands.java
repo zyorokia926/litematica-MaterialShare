@@ -260,6 +260,8 @@ public final class ClientCommands {
         say("  " + Lang.t("cmd.progress.items", done, p.items().size() - done));
         if (p.isComplete()) {
             say("  §a" + Lang.t("cmd.progress.finished"));
+        } else if (!ClientExtras.etaText(p.name()).isEmpty()) {
+            say("  §b" + ClientExtras.etaText(p.name()));
         }
     }
 

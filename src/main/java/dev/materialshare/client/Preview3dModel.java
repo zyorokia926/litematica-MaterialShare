@@ -95,6 +95,52 @@ final class Preview3dModel {
     }
 
     private final List<Region> regions = new ArrayList<>();
+    /** Where the schematic is placed in the world and how it is turned (null for a made-up model). */
+    private BlockPos place;
+    private net.minecraft.util.BlockRotation rotation = net.minecraft.util.BlockRotation.NONE;
+    private net.minecraft.util.BlockMirror mirror = net.minecraft.util.BlockMirror.NONE;
+    private BlockPos min = BlockPos.ORIGIN;
+
+    /**
+     * A point of the world in the model's own units (the model is drawn as the schematic is, not turned), or null when
+     * the model has no place in the world. Undoes Litematica's placement: rotate back, then mirror.
+     */
+    float[] modelPoint(double wx, double wy, double wz) {
+        if (place == null) {
+            return null;
+        }
+        double x = wx - place.getX();
+        double y = wy - place.getY();
+        double z = wz - place.getZ();
+        double rx;
+        double rz;
+        switch (rotation) {
+            case CLOCKWISE_90 -> {
+                rx = z;
+                rz = -x;
+            }
+            case COUNTERCLOCKWISE_90 -> {
+                rx = -z;
+                rz = x;
+            }
+            case CLOCKWISE_180 -> {
+                rx = -x;
+                rz = -z;
+            }
+            default -> {
+                rx = x;
+                rz = z;
+            }
+        }
+        switch (mirror) {
+            case LEFT_RIGHT -> rz = -rz;
+            case FRONT_BACK -> rx = -rx;
+            default -> {
+            }
+        }
+        return new float[] {(float) (rx - min.getX()), (float) (y - min.getY()), (float) (rz - min.getZ())};
+    }
+
     final int sx;
     final int sy;
     final int sz;
@@ -277,6 +323,10 @@ final class Preview3dModel {
                     (int) f[4], (int) f[5], (int) f[6]));
         }
         Preview3dModel model = new Preview3dModel(regions, maxX - minX, maxY - minY, maxZ - minZ);
+        model.place = placement.get().getOrigin();
+        model.rotation = placement.get().getRotation();
+        model.mirror = placement.get().getMirror();
+        model.min = new BlockPos(minX, minY, minZ);
         model.startLoading();
         return Optional.of(model);
     }

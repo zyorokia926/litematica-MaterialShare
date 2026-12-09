@@ -52,6 +52,7 @@ public final class ServerNet {
             extras.lastSeen.put(handler.getPlayer().getUuid(), System.currentTimeMillis());
             extras.markDirty();
             LAST_CHAT.remove(handler.getPlayer().getUuid());
+            WATCHERS.remove(handler.getPlayer().getUuid());
             LAST_TRADE.remove(handler.getPlayer().getUuid());
             LAST_TIMELINE.remove(handler.getPlayer().getUuid());
             PENDING_SYNC.remove(handler.getPlayer());
@@ -77,6 +78,7 @@ public final class ServerNet {
                 PENDING_SYNC.add(player);
             }
             sendWelcome(server, player);
+            sendEtaAndRules(server, player);
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (!PENDING_SYNC.isEmpty() && server.getTicks() % 5 == 0) {
@@ -928,7 +930,179 @@ public final class ServerNet {
                         ServerLang.of(config.discordLanguage()), System.currentTimeMillis(), server, extras::markDirty);
             }
         });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> discord = null);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            discord = null;
+            LAST_ETA.clear();
+            WATCHERS.clear();
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTicks() % 1200 == 27) {
+                updateEta(server);
+                releaseStale(server);
+            }
+            if (!WATCHERS.isEmpty() && server.getTicks() % 20 == 11) {
+                sendPositions(server);
+            }
+        });
+        dev.materialshare.McNet.receive(Packets.IDLE_DAYS, (server, player, handler, buf, sender) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            int days = Math.max(-1, Math.min(365, buf.readVarInt() - 1));
+            server.execute(() -> {
+                Project project = MaterialShareState.get(server).registry().get(name).orElse(null);
+                if (project == null) {
+                    return;
+                }
+                Extras extras = Extras.get(server);
+                if (days < 0) {
+                    extras.idleDays.remove(name);
+                } else {
+                    extras.idleDays.put(name, days);
+                }
+                extras.markDirty();
+                broadcastRules(server, project);
+            });
+        });
+        dev.materialshare.McNet.receive(Packets.DEADLINE, (server, player, handler, buf, sender) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            String item = buf.readString(Packets.MAX_STRING);
+            UUID who = buf.readUuid();
+            long at = buf.readVarLong();
+            server.execute(() -> {
+                Project project = MaterialShareState.get(server).registry().get(name).orElse(null);
+                if (project == null || project.items().get(item) == null || !project.items().get(item).claims().containsKey(who)) {
+                    return;
+                }
+                Extras extras = Extras.get(server);
+                Map<String, Long> map = extras.deadlines.computeIfAbsent(name, k -> new java.util.LinkedHashMap<>());
+                if (at <= 0) {
+                    map.remove(dev.materialshare.common.Release.key(item, who));
+                } else if (map.size() < Project.MAX_ITEMS) {
+                    map.put(dev.materialshare.common.Release.key(item, who), at);
+                }
+                extras.markDirty();
+                broadcastRules(server, project);
+            });
+        });
+        dev.materialshare.McNet.receive(Packets.WATCH_POSITIONS, (server, player, handler, buf, sender) -> {
+            boolean on = buf.readBoolean();
+            server.execute(() -> {
+                if (on) {
+                    WATCHERS.add(player.getUuid());
+                } else {
+                    WATCHERS.remove(player.getUuid());
+                }
+            });
+        });
+    }
+
+    private static final Map<String, dev.materialshare.common.Eta.Guess> LAST_ETA = new HashMap<>();
+    private static final java.util.Set<UUID> WATCHERS = new java.util.HashSet<>();
+
+    static dev.materialshare.common.Eta.Guess etaOf(String project) {
+        return LAST_ETA.getOrDefault(project, dev.materialshare.common.Eta.Guess.NONE);
+    }
+
+    private static java.util.List<Packets.EtaEntry> etaList() {
+        java.util.List<Packets.EtaEntry> out = new java.util.ArrayList<>();
+        LAST_ETA.forEach((name, guess) -> out.add(new Packets.EtaEntry(name, guess)));
+        return out;
+    }
+
+    /** The expected day of completion of every project, sent when one of them moved (by a day or more, or its pace). */
+    private static void updateEta(MinecraftServer server) {
+        MaterialShareState state = MaterialShareState.get(server);
+        MaterialShareState.Timelines timelines = MaterialShareState.Timelines.get(server);
+        long now = System.currentTimeMillis();
+        boolean changed = LAST_ETA.keySet().removeIf(name -> state.registry().get(name).isEmpty());
+        for (Project project : state.registry().all()) {
+            var guess = project.archived() ? dev.materialshare.common.Eta.Guess.NONE
+                    : dev.materialshare.common.Eta.of(project, timelines.find(project.name()).orElse(null), now);
+            var before = LAST_ETA.get(project.name());
+            if (before == null || before.perDay() != guess.perDay() || Math.abs(before.at() - guess.at()) > 3_600_000L) {
+                LAST_ETA.put(project.name(), guess);
+                changed = true;
+            }
+        }
+        if (changed) {
+            var list = etaList();
+            broadcast(server, Packets.ETA, out -> Packets.writeEta(out, list));
+        }
+    }
+
+    /** Drops assignments of people idle for too long, or past their deadline, where they collected nothing yet. */
+    private static void releaseStale(MinecraftServer server) {
+        MaterialShareState state = MaterialShareState.get(server);
+        Extras extras = Extras.get(server);
+        long now = System.currentTimeMillis();
+        for (Project project : state.registry().all()) {
+            if (project.archived()) {
+                continue;
+            }
+            int days = extras.idleDays.getOrDefault(project.name(), ServerConfig.get().releaseIdleDays());
+            Map<String, Long> deadlines = extras.deadlines.getOrDefault(project.name(), Map.of());
+            var drops = dev.materialshare.common.Release.due(project, days, deadlines, now);
+            if (drops.isEmpty()) {
+                continue;
+            }
+            for (var drop : drops) {
+                if (project.setClaim(drop.who(), drop.item(), false)) {
+                    record(project, null, History.Kind.AUTO_RELEASED, drop.item(), drop.who(), drop.days());
+                }
+                if (extras.deadlines.containsKey(project.name())) {
+                    extras.deadlines.get(project.name()).remove(dev.materialshare.common.Release.key(drop.item(), drop.who()));
+                }
+            }
+            state.markDirty();
+            extras.markDirty();
+            broadcastProject(server, project);
+            broadcastRules(server, project);
+        }
+    }
+
+    private static Packets.ReleaseRules rulesOf(MinecraftServer server, Project project) {
+        Extras extras = Extras.get(server);
+        return new Packets.ReleaseRules(project.name(), extras.idleDays.getOrDefault(project.name(), -1),
+                ServerConfig.get().releaseIdleDays(), extras.deadlines.getOrDefault(project.name(), Map.of()));
+    }
+
+    private static void broadcastRules(MinecraftServer server, Project project) {
+        var rules = rulesOf(server, project);
+        broadcast(server, Packets.RELEASE_RULES, out -> Packets.writeReleaseRules(out, rules));
+    }
+
+    private static void sendEtaAndRules(MinecraftServer server, ServerPlayerEntity player) {
+        if (!LAST_ETA.isEmpty()) {
+            PacketByteBuf out = new PacketByteBuf(Unpooled.buffer());
+            Packets.writeEta(out, etaList());
+            send(player, Packets.ETA, out);
+        }
+        for (Project project : MaterialShareState.get(server).registry().all()) {
+            Extras extras = Extras.get(server);
+            if (extras.idleDays.containsKey(project.name()) || extras.deadlines.containsKey(project.name())
+                    || ServerConfig.get().releaseIdleDays() > 0) {
+                PacketByteBuf out = new PacketByteBuf(Unpooled.buffer());
+                Packets.writeReleaseRules(out, rulesOf(server, project));
+                send(player, Packets.RELEASE_RULES, out);
+            }
+        }
+    }
+
+    /** Every second, to each player with the 3D preview open: where the others of the same world (with this mod) are. */
+    private static void sendPositions(MinecraftServer server) {
+        WATCHERS.removeIf(id -> server.getPlayerManager().getPlayer(id) == null);
+        for (UUID id : WATCHERS) {
+            ServerPlayerEntity watcher = server.getPlayerManager().getPlayer(id);
+            java.util.List<Packets.Position> list = new java.util.ArrayList<>();
+            for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList()) {
+                if (other != watcher && other.getWorld() == watcher.getWorld() && dev.materialshare.McNet.canSend(other, Packets.SNAPSHOT)
+                        && !other.isSpectator()) {
+                    list.add(new Packets.Position(other.getUuid(), other.getX(), other.getY(), other.getZ()));
+                }
+            }
+            PacketByteBuf out = new PacketByteBuf(Unpooled.buffer());
+            Packets.writePositions(out, list);
+            send(watcher, Packets.POSITIONS, out);
+        }
     }
 
     /** Tells a player who was away for a while what happened meanwhile. */

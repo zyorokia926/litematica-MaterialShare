@@ -68,6 +68,7 @@ class ItemDetailScreen extends GridScreen {
                         () -> ClientNet.sendItemInfo(project, itemId, !entry().priority()), gone),
                 Cell.when(has, Lang.t("detail.substitute"), Lang.t("detail.substitute.tip"), () -> editText(me), gone),
                 Cell.when(has, Lang.t("detail.split"), Lang.t("detail.split.tip"), () -> openGui(new SplitScreen(me, project, itemId, 0, "")), gone),
+                Cell.when(has, Lang.t("detail.deadline"), Lang.t("detail.deadline.tip"), () -> openGui(new DeadlineScreen(me, project, itemId, 0, "")), gone),
                 Cell.when(RecipeViewers.available(), Lang.t("recipe.show"), Lang.t("recipe.show.tip"), () -> RecipeViewers.showOrSay(itemId),
                         Lang.t("recipe.nomod")))));
     }

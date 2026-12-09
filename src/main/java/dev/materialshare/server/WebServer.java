@@ -169,7 +169,7 @@ public final class WebServer {
                 String name = state.names().getOrDefault(viewer, "");
                 boolean admin = dev.materialshare.McCompat.isOperator(server, viewer, name);
                 return WebReport.json(state.registry().all(), viewer, admin, state.names(),
-                        dev.materialshare.McCompat::itemName, System.currentTimeMillis());
+                        dev.materialshare.McCompat::itemName, System.currentTimeMillis(), ServerNet::etaOf);
             }).get(5, TimeUnit.SECONDS);
         } catch (Exception e) {
             reply(ex, 503, "application/json", "{\"error\":\"busy\"}");
