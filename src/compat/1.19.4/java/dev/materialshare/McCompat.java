@@ -56,6 +56,17 @@ public final class McCompat {
         return id == null ? null : server.getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
     }
 
+    /** The block a chest is known by: the half with the smaller coordinates of a double chest, else the block itself. */
+    public static net.minecraft.util.math.BlockPos chestPos(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos) {
+        net.minecraft.block.BlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof net.minecraft.block.ChestBlock && state.contains(net.minecraft.block.ChestBlock.CHEST_TYPE)
+                && state.get(net.minecraft.block.ChestBlock.CHEST_TYPE) != net.minecraft.block.enums.ChestType.SINGLE) {
+            net.minecraft.util.math.BlockPos other = pos.offset(net.minecraft.block.ChestBlock.getFacing(state));
+            return other.asLong() < pos.asLong() ? other : pos;
+        }
+        return pos;
+    }
+
     public static net.minecraft.text.MutableText literal(String text) {
         return net.minecraft.text.Text.literal(text);
     }

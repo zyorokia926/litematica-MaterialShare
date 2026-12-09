@@ -806,7 +806,37 @@ public final class Packets {
     }
 
     /** The boxes of a project and what the chests in them hold, per item. */
-    public record StorageData(String project, java.util.List<Area> areas, Map<String, Integer> stock, Map<String, Integer> inside) {
+    public record StorageData(String project, java.util.List<Area> areas, Map<String, Integer> stock, Map<String, Integer> inside,
+            Map<String, java.util.List<String>> chestItems) {
+        public StorageData(String project, java.util.List<Area> areas, Map<String, Integer> stock, Map<String, Integer> inside) {
+            this(project, areas, stock, inside, Map.of());
+        }
+    }
+
+    /** project, chest key, items (25): what a storage chest is meant for; answered with STORAGE to everybody. */
+    public static final Identifier CHEST_ITEMS = id("chest_items");
+    /** project (25): puts what the open storage chest is meant for from the sender's inventory into it. */
+    public static final Identifier DEPOSIT = id("deposit");
+
+    public record ChestItems(String project, String key, java.util.List<String> items) {
+    }
+
+    public static void writeChestItems(PacketByteBuf buf, ChestItems c) {
+        buf.writeString(c.project(), MAX_STRING);
+        buf.writeString(c.key(), MAX_STRING);
+        buf.writeVarInt(Math.min(c.items().size(), Storage.MAX_CHEST_ITEMS));
+        c.items().stream().limit(Storage.MAX_CHEST_ITEMS).forEach(id -> buf.writeString(id, MAX_STRING));
+    }
+
+    public static ChestItems readChestItems(PacketByteBuf buf) {
+        String project = buf.readString(MAX_STRING);
+        String key = buf.readString(MAX_STRING);
+        int n = Math.min(buf.readVarInt(), Storage.MAX_CHEST_ITEMS);
+        java.util.List<String> items = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            items.add(buf.readString(MAX_STRING));
+        }
+        return new ChestItems(project, key, items);
     }
 
     public static void writeStorage(PacketByteBuf buf, Project project) {
@@ -820,6 +850,12 @@ public final class Packets {
                 buf.writeVarInt(n);
             });
         }
+        buf.writeVarInt(project.storage().chestItems().size());
+        project.storage().chestItems().forEach((key, items) -> {
+            buf.writeString(key, MAX_STRING);
+            buf.writeVarInt(items.size());
+            items.forEach(id -> buf.writeString(id, MAX_STRING));
+        });
     }
 
     public static StorageData readStorage(PacketByteBuf buf) {
@@ -837,7 +873,18 @@ public final class Packets {
                 into.put(buf.readString(MAX_STRING), buf.readVarInt());
             }
         }
-        return new StorageData(name, areas, stock, inside);
+        Map<String, java.util.List<String>> chests = new LinkedHashMap<>();
+        int c = Math.min(buf.readVarInt(), Storage.MAX_CHESTS);
+        for (int i = 0; i < c; i++) {
+            String key = buf.readString(MAX_STRING);
+            int k = Math.min(buf.readVarInt(), Storage.MAX_CHEST_ITEMS);
+            java.util.List<String> items = new java.util.ArrayList<>();
+            for (int j = 0; j < k; j++) {
+                items.add(buf.readString(MAX_STRING));
+            }
+            chests.put(key, items);
+        }
+        return new StorageData(name, areas, stock, inside, chests);
     }
 
     public record ActivityData(String project, Map<UUID, Long> last) {

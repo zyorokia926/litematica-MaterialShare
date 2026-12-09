@@ -193,9 +193,9 @@ public final class Pickup {
         int guiHeight = 114 + rows * 18;
         int y = Math.max(2, (height - guiHeight) / 2 - 22);
         String label = Lang.t("take.button");
-        int w = Math.min(176, client.textRenderer.getWidth(label) + 16);
+        int w = Math.min(86, client.textRenderer.getWidth(label) + 12);
         net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(
-                dev.materialshare.McClientCompat.button(width / 2 - 88, y, w, 20, label, () -> {
+                dev.materialshare.McClientCompat.button(width / 2 - 88, y, w, 20, UiText.fit(label, w - 8), () -> {
                     Map<String, Integer> wish = wish();
                     if (wish.isEmpty()) {
                         show(Lang.t("take.nothing"));

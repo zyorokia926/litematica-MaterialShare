@@ -646,6 +646,40 @@ public final class ServerNet {
             });
         });
 
+        dev.materialshare.McNet.receive(Packets.CHEST_ITEMS, (server, player, handler, buf, sender) -> {
+            Packets.ChestItems c = Packets.readChestItems(buf);
+            server.execute(() -> {
+                MaterialShareState state = MaterialShareState.get(server);
+                state.registry().get(c.project()).ifPresent(project -> {
+                    if (!project.storage().setChestItems(c.key(), c.items())) {
+                        if (!project.storage().chestItemsAt(c.key()).equals(c.items())) {
+                            tell(player, "litematica_materialshare.chest.refused");
+                        }
+                        return;
+                    }
+                    long now = System.currentTimeMillis();
+                    String[] k = c.key().split("\\|");
+                    project.history().add(new History.Event(now, player.getUuid(), History.Kind.CHEST_ITEMS, "", null,
+                            c.items().size(), k.length == 4 ? k[1] + " " + k[2] + " " + k[3] : c.key()));
+                    project.touch(player.getUuid(), now);
+                    state.markDirty();
+                    broadcastStorage(server, project);
+                });
+            });
+        });
+        dev.materialshare.McNet.receive(Packets.DEPOSIT, (server, player, handler, buf, sender) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            server.execute(() -> MaterialShareState.get(server).registry().get(name).ifPresent(project -> {
+                int moved = StorageTracker.depositInto(player, project);
+                if (moved < 0) {
+                    tell(player, "litematica_materialshare.take.notopen");
+                } else if (moved == 0) {
+                    tell(player, "litematica_materialshare.deposit.none");
+                } else {
+                    player.sendMessage(dev.materialshare.McCompat.translatable("litematica_materialshare.deposit.done", moved), true);
+                }
+            }));
+        });
         dev.materialshare.McNet.receive(Packets.TAKE, (server, player, handler, buf, sender) -> {
             Packets.Import take = Packets.readImport(buf);
             server.execute(() -> MaterialShareState.get(server).registry().get(take.project()).ifPresent(project -> {

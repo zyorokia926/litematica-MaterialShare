@@ -29,7 +29,10 @@ public final class ClientNet implements ClientModInitializer {
         ticks.register(Importer::tick);
         ticks.register(Pickup::tick);
         ticks.register(SitePaint::tick);
+        ticks.register(ContainerMemory::tick);
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> ContainerMemory.onScreenInit(client, screen));
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(Pickup::onScreenInit);
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(ChestPlan::onScreenInit);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(HudOverlay::render);
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(StorageRender::render);
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(SitePaint::render);
@@ -546,6 +549,20 @@ public final class ClientNet implements ClientModInitializer {
         PacketByteBuf buf = PacketByteBufs.create();
         Packets.writeZoneBuilder(buf, new Packets.ZoneBuilder(project, zone, who, on));
         dev.materialshare.McClientNet.send(Packets.ZONE_BUILDER, buf);
+    }
+
+    /** Sets what a storage chest is meant for (an empty list forgets it). */
+    static void sendChestItems(String project, String key, java.util.List<String> items) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        Packets.writeChestItems(buf, new Packets.ChestItems(project, key, items));
+        dev.materialshare.McClientNet.send(Packets.CHEST_ITEMS, buf);
+    }
+
+    /** Puts what the open storage chest is meant for from your inventory into it. */
+    static void sendDeposit(String project) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeString(project, Packets.MAX_STRING);
+        dev.materialshare.McClientNet.send(Packets.DEPOSIT, buf);
     }
 
     static void sendZoneRemove(String project, String zone) {

@@ -46,6 +46,10 @@ public final class Storage {
         }
         areas.remove(index);
         chunks.clear();
+        chestItems.keySet().removeIf(k -> {
+            String[] p = k.split("\\|");
+            return p.length != 4 || !contains(p[0], Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
+        });
         return true;
     }
 
@@ -155,9 +159,56 @@ public final class Storage {
         return total;
     }
 
+    /** The items each storage chest is meant for ("dim|x|y|z" of the chest, the lower half of a double chest). */
+    private final Map<String, List<String>> chestItems = new LinkedHashMap<>();
+    public static final int MAX_CHESTS = 256;
+    public static final int MAX_CHEST_ITEMS = 27;
+
+    public static String chestKey(String dim, int x, int y, int z) {
+        return dim + "|" + x + "|" + y + "|" + z;
+    }
+
+    public Map<String, List<String>> chestItems() {
+        return chestItems;
+    }
+
+    public List<String> chestItemsAt(String key) {
+        return chestItems.getOrDefault(key, List.of());
+    }
+
+    /** Sets what a chest is for; an empty list forgets it. False when the chest is not in a box or the list is full. */
+    public boolean setChestItems(String key, List<String> items) {
+        String[] p = key.split("\\|");
+        if (p.length != 4) {
+            return false;
+        }
+        try {
+            if (!contains(p[0], Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]))) {
+                return false;
+            }
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        List<String> clean = new ArrayList<>();
+        for (String id : items) {
+            if (Project.isValidItemId(id) && !clean.contains(id) && clean.size() < MAX_CHEST_ITEMS) {
+                clean.add(id);
+            }
+        }
+        if (clean.isEmpty()) {
+            return chestItems.remove(key) != null;
+        }
+        if (!chestItems.containsKey(key) && chestItems.size() >= MAX_CHESTS) {
+            return false;
+        }
+        chestItems.put(key, clean);
+        return true;
+    }
+
     public Storage copy() {
         Storage copy = new Storage();
         copy.areas.addAll(areas);
+        chestItems.forEach((k, v) -> copy.chestItems.put(k, new ArrayList<>(v)));
         chunks.forEach((k, v) -> copy.chunks.put(k, new LinkedHashMap<>(v)));
         copy.lent.putAll(lent);
         return copy;

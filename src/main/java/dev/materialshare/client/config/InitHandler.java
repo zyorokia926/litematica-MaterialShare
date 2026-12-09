@@ -45,6 +45,10 @@ public class InitHandler implements IInitializationHandler {
             dev.materialshare.client.StorageMarks.clearWithMessage();
             return true;
         });
+        Configs.Hotkeys.FIND_REMEMBERED.getKeybind().setCallback((action, key) -> {
+            dev.materialshare.client.ContainerMemory.findMissing();
+            return true;
+        });
         Configs.Hotkeys.OPEN_HELP.getKeybind().setCallback((action, key) -> {
             GuiBase.openGui(new dev.materialshare.client.HelpScreen(MinecraftClient.getInstance().currentScreen, 0));
             return true;

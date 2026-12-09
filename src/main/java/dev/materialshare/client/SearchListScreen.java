@@ -52,6 +52,11 @@ abstract class SearchListScreen<T> extends NeoScreen implements NoWheelClick {
 
     abstract String nameOf(T entry);
 
+    /** What the search box looks in: the name, unless a screen also finds entries by more. */
+    String searchTextOf(T entry) {
+        return nameOf(entry);
+    }
+
     abstract String detailOf(T entry);
 
     abstract List<Act<T>> actionsFor(T entry);
@@ -125,7 +130,7 @@ abstract class SearchListScreen<T> extends NeoScreen implements NoWheelClick {
         emptyY = helpY + helpH + 8;
         int top = emptyY;
 
-        List<T> shown = Search.filter(query, candidates(), this::nameOf);
+        List<T> shown = Search.filter(query, candidates(), this::searchTextOf);
         nothing = shown.isEmpty();
         rows.clear();
         if (nothing) {

@@ -70,6 +70,7 @@ class ProjectToolsScreen extends GridScreen {
         view.add(Cell.when(has, Lang.t("act.preview3d"), Lang.t("act.preview3d.tip"),
                 () -> openGui(new Preview3dScreen(materialList, me, p.name())), need));
         view.add(Cell.when(has, Lang.t("act.breakdown"), Lang.t("act.breakdown.tip"), () -> openGui(new BreakdownScreen(me, p.name(), 0, "")), need));
+        view.add(Cell.of(Lang.t("act.memory", ContainerMemory.all().size()), Lang.t("act.memory.tip"), () -> openGui(new MemoryScreen(me, 0, ""))));
         view.add(Cell.when(has, Lang.t("act.shulker"), Lang.t("act.shulker.tip"), () -> openGui(new ShulkerPackScreen(me, p.name(), 0, "")), need));
         view.add(Cell.of(Lang.t("overview.mine"), Lang.t("overview.mine.tip"), () -> openGui(new MyAssignmentsScreen(me, null, 0, ""))));
 

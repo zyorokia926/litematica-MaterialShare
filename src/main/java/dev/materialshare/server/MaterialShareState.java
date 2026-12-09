@@ -143,6 +143,16 @@ public class MaterialShareState extends PersistentState {
             lent.add(i);
         });
         p.put("lent", lent);
+        NbtList chests = new NbtList();
+        project.storage().chestItems().forEach((key, items) -> {
+            NbtCompound c = new NbtCompound();
+            c.putString("key", key);
+            NbtList ids = new NbtList();
+            items.forEach(id -> ids.add(net.minecraft.nbt.NbtString.of(id)));
+            c.put("items", ids);
+            chests.add(c);
+        });
+        p.put("chests", chests);
         NbtList site = new NbtList();
         project.placedChunks().forEach((key, counts) -> {
             NbtCompound c = new NbtCompound();
@@ -287,6 +297,14 @@ public class MaterialShareState extends PersistentState {
             }
         }
         project.setPlacedStamp(p.getLong("placedTime"), p.containsUuid("placedBy") ? p.getUuid("placedBy") : null);
+        for (NbtElement ce : p.getList("chests", NbtElement.COMPOUND_TYPE)) {
+            NbtCompound cc = (NbtCompound) ce;
+            java.util.List<String> ids = new java.util.ArrayList<>();
+            for (NbtElement ie : cc.getList("items", NbtElement.STRING_TYPE)) {
+                ids.add(ie.asString());
+            }
+            project.storage().setChestItems(cc.getString("key"), ids);
+        }
         for (NbtElement le : p.getList("lent", NbtElement.COMPOUND_TYPE)) {
             NbtCompound lc = (NbtCompound) le;
             project.storage().lend(lc.getString("id"), lc.getInt("n"));

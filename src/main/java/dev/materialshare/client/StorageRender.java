@@ -62,7 +62,8 @@ public final class StorageRender {
         }
         boolean marks = StorageMarks.dimension().equals(dim) && (StorageMarks.a() != null || StorageMarks.b() != null);
         List<BlockPos> found = Pickup.shown(dim);
-        if (areas.isEmpty() && !marks && found.isEmpty()) {
+        List<BlockPos> remembered = ContainerMemory.shown(dim);
+        if (areas.isEmpty() && !marks && found.isEmpty() && remembered.isEmpty()) {
             return;
         }
         MatrixStack m = ctx.matrixStack();
@@ -97,6 +98,11 @@ public final class StorageRender {
                 // the chests that hold the material being found: gold, a little larger than the block
                 WorldRenderer.drawBox(m, buf, p.getX() - 0.05, p.getY() - 0.05, p.getZ() - 0.05, p.getX() + 1.05,
                         p.getY() + 1.05, p.getZ() + 1.05, 1f, 0.85f, 0.1f, 1f);
+            }
+            for (BlockPos p : remembered) {
+                // remembered containers that hold missing items: light blue
+                WorldRenderer.drawBox(m, buf, p.getX() - 0.08, p.getY() - 0.08, p.getZ() - 0.08, p.getX() + 1.08,
+                        p.getY() + 1.08, p.getZ() + 1.08, 0.3f, 0.85f, 1f, alpha);
             }
             Tessellator.getInstance().draw();
         }

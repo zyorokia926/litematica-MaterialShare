@@ -50,4 +50,25 @@ class ExtrasBTest {
         p.removeZone("Walls");
         assertTrue(p.zoneBuilders().isEmpty(), "a removed zone takes its builders along");
     }
+
+    @Test
+    void chestItemsOnlyInsideTheBoxesAndTravelWithTheStorage() {
+        Project p = new Project("p");
+        assertTrue(p.storage().add(Area.between("hall", "minecraft:overworld", 0, 60, 0, 10, 70, 10)));
+        String inside = Storage.chestKey("minecraft:overworld", 5, 64, 5);
+        String outside = Storage.chestKey("minecraft:overworld", 50, 64, 5);
+        assertTrue(p.storage().setChestItems(inside, List.of("minecraft:stone", "minecraft:stone", "bad id!", "minecraft:dirt")));
+        assertEquals(List.of("minecraft:stone", "minecraft:dirt"), p.storage().chestItemsAt(inside));
+        assertFalse(p.storage().setChestItems(outside, List.of("minecraft:stone")));
+        PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
+        Packets.writeStorage(buf, p);
+        assertEquals(List.of("minecraft:stone", "minecraft:dirt"), Packets.readStorage(buf).chestItems().get(inside));
+        assertEquals(List.of("minecraft:stone", "minecraft:dirt"), p.storage().copy().chestItemsAt(inside));
+        p.storage().remove(0);
+        assertTrue(p.storage().chestItems().isEmpty(), "a removed box forgets its chests");
+        assertTrue(p.storage().add(Area.between("hall", "minecraft:overworld", 0, 60, 0, 10, 70, 10)));
+        p.storage().setChestItems(inside, List.of("minecraft:stone"));
+        assertTrue(p.storage().setChestItems(inside, List.of()), "an empty list forgets the chest");
+        assertTrue(p.storage().chestItems().isEmpty());
+    }
 }

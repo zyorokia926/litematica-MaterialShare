@@ -62,6 +62,9 @@ public final class Configs {
         public static final ConfigBoolean SITE_EXTRA = new ConfigBoolean("materialshareSiteExtra", false,
                 "On the painted site, outlines in purple the blocks that stand where the schematic has air (grass and snow are left out).",
                 "Outline extra blocks");
+        public static final ConfigBoolean REMEMBER_CONTAINERS = new ConfigBoolean("materialshareRememberContainers", true,
+                "Remembers what the containers you open hold (in a file of your own, per server), so the hotkey can find missing items in them.",
+                "Remember opened containers");
         public static final ConfigBoolean COUNT_PLACED = new ConfigBoolean("materialshareCountPlaced", true,
                 "Counts the correctly placed blocks of the selected schematic in the loaded chunks and shares the numbers with everybody.",
                 "Count and share the placed blocks");
@@ -82,7 +85,7 @@ public final class Configs {
                 "Amount changed per wheel step with Shift held (64 = one stack).");
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(SHOW_OVERLAY, SHOW_FACES,
-                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_TASKS_HUD, SHOW_STORAGE, SHOW_SITE, SITE_DISTANCE, SITE_STATE, SITE_EXTRA, COUNT_PLACED, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
+                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_TASKS_HUD, SHOW_STORAGE, SHOW_SITE, SITE_DISTANCE, SITE_STATE, SITE_EXTRA, REMEMBER_CONTAINERS, COUNT_PLACED, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
                 WHEEL_STEP_SHIFT);
 
         private Generic() {
@@ -135,12 +138,15 @@ public final class Configs {
                 "Clear the storage corner marks");
         public static final ConfigHotkey TOGGLE_SITE = new ConfigHotkey("materialshareToggleSite", "",
                 KeybindSettings.RELEASE_EXCLUSIVE, "Shows or hides the colours of the people on the site.", "Toggle the site colours");
+        public static final ConfigHotkey FIND_REMEMBERED = new ConfigHotkey("materialshareFindRemembered", "",
+                KeybindSettings.RELEASE_EXCLUSIVE, "Lights up the remembered containers near you that hold items the selected schematic still misses.",
+                "Find missing items in remembered containers");
         public static final ConfigHotkey OPEN_HELP = new ConfigHotkey("materialshareOpenHelp", "",
                 KeybindSettings.RELEASE_EXCLUSIVE, "Opens the how-to screen at any time.", "Open the how-to");
 
         public static final ImmutableList<IHotkey> HOTKEY_LIST = ImmutableList.of(OPEN_CONFIG_GUI,
                 OPEN_PROJECT_SCREEN, OPEN_BREAKDOWN, TOGGLE_OVERLAY, TOGGLE_HUD, CLAIM_HELD, UNDO, CYCLE_FILTER,
-                MARK_STORAGE_A, MARK_STORAGE_B, CLEAR_STORAGE_MARKS, TOGGLE_SITE, OPEN_HELP);
+                MARK_STORAGE_A, MARK_STORAGE_B, CLEAR_STORAGE_MARKS, TOGGLE_SITE, FIND_REMEMBERED, OPEN_HELP);
 
         private Hotkeys() {
         }

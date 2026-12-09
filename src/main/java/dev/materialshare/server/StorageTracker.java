@@ -275,6 +275,80 @@ public final class StorageTracker {
      * is room). Only a chest inside one of the project's boxes, and only while it is open. Returns how many items moved,
      * or -1 when no such chest is open.
      */
+    /** The key of the storage chest the player has open in this project's boxes, or null. */
+    static String openChest(ServerPlayerEntity player, Project project) {
+        Session s = SESSIONS.get(player.getUuid());
+        if (s == null || s.handler != player.currentScreenHandler || !project.storage().contains(s.dim, s.pos.getX(), s.pos.getY(), s.pos.getZ())) {
+            return null;
+        }
+        BlockPos p = dev.materialshare.McCompat.chestPos(player.getWorld(), s.pos);
+        return Storage.chestKey(s.dim, p.getX(), p.getY(), p.getZ());
+    }
+
+    /**
+     * Puts every stack of the player's inventory whose item the open chest is meant for into the chest (as far as it
+     * fits). Returns -1 when no storage chest is open, else how many pieces went in.
+     */
+    static int depositInto(ServerPlayerEntity player, Project project) {
+        String key = openChest(player, project);
+        if (key == null) {
+            return -1;
+        }
+        java.util.Set<String> wanted = new java.util.HashSet<>(project.storage().chestItemsAt(key));
+        if (wanted.isEmpty()) {
+            return 0;
+        }
+        ScreenHandler handler = player.currentScreenHandler;
+        List<Slot> chest = new ArrayList<>();
+        for (Slot slot : handler.slots) {
+            Inventory inv = slot.inventory;
+            if (inv != player.getInventory() && (inv instanceof BlockEntity || inv.getClass().getSimpleName().equals("DoubleInventory"))) {
+                chest.add(slot);
+            }
+        }
+        int moved = 0;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.main.size(); i++) {
+            ItemStack stack = inv.main.get(i);
+            if (stack.isEmpty() || !wanted.contains(dev.materialshare.McCompat.itemId(stack.getItem()).toString())) {
+                continue;
+            }
+            // first onto stacks of the same item, then into empty slots
+            for (int pass = 0; pass < 2 && !stack.isEmpty(); pass++) {
+                for (Slot slot : chest) {
+                    if (stack.isEmpty()) {
+                        break;
+                    }
+                    ItemStack there = slot.getStack();
+                    boolean fits = pass == 0 ? !there.isEmpty() && ItemStack.canCombine(there, stack) : there.isEmpty();
+                    if (!fits || !slot.canInsert(stack)) {
+                        continue;
+                    }
+                    int room = Math.min(slot.getMaxItemCount(stack), stack.getMaxCount()) - there.getCount();
+                    int n = Math.min(room, stack.getCount());
+                    if (n <= 0) {
+                        continue;
+                    }
+                    if (there.isEmpty()) {
+                        ItemStack put = stack.copy();
+                        put.setCount(n);
+                        slot.setStack(put);
+                    } else {
+                        there.increment(n);
+                        slot.markDirty();
+                    }
+                    stack.decrement(n);
+                    moved += n;
+                }
+            }
+        }
+        if (moved > 0) {
+            inv.markDirty();
+            handler.sendContentUpdates();
+        }
+        return moved;
+    }
+
     static int takeOut(ServerPlayerEntity player, Project project, Map<String, Integer> wish) {
         Session s = SESSIONS.get(player.getUuid());
         if (s == null || s.handler != player.currentScreenHandler
