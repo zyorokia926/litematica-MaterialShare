@@ -75,6 +75,27 @@ public final class Packets {
     public static final Identifier FOUND = id("found");
     /** project + item counts: take up to these amounts out of the storage chest the sender has open. */
     public static final Identifier TAKE = id("take");
+    /** boolean: make a new key. Asks for the private link of the web page (answered with WEB_LINK). */
+    public static final Identifier WEB_REQUEST = id("web_request");
+    /** int status (WEB_*), int port, String bind address, String key. */
+    public static final Identifier WEB_LINK = id("web_link");
+    public static final int WEB_OK = 0;
+    public static final int WEB_OFF = 1;
+    public static final int WEB_FULL = 2;
+
+    public record WebLink(int status, int port, String bind, String key) {
+    }
+
+    public static void writeWebLink(PacketByteBuf buf, WebLink link) {
+        buf.writeVarInt(link.status());
+        buf.writeVarInt(link.port());
+        buf.writeString(link.bind(), MAX_STRING);
+        buf.writeString(link.key(), MAX_STRING);
+    }
+
+    public static WebLink readWebLink(PacketByteBuf buf) {
+        return new WebLink(buf.readVarInt(), buf.readVarInt(), buf.readString(MAX_STRING), buf.readString(MAX_STRING));
+    }
 
     /** Entries per BULK_CLAIM / BULK_COLLECTED packet, so one packet stays far below the 32767-byte client limit. */
     public static final int BULK_CHUNK = 200;

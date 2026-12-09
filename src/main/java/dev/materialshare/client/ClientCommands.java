@@ -62,6 +62,13 @@ public final class ClientCommands {
                     surplus();
                     return 1;
                 }))
+                .then(literal.apply("web").executes(c -> {
+                    requestWeb(false);
+                    return 1;
+                }).then(literal.apply("reset").executes(c -> {
+                    requestWeb(true);
+                    return 1;
+                })))
                 .then(literal.apply("projects").executes(c -> {
                     projects();
                     return 1;
@@ -86,7 +93,7 @@ public final class ClientCommands {
     private static void help() {
         say("§a[Litematica MaterialShare]§r " + Lang.t("cmd.help.title"));
         String[][] commands = {{"help", "cmd.help.help"}, {"progress", "cmd.help.progress"}, {"mine", "cmd.help.mine"},
-            {"surplus", "cmd.help.surplus"}, {"storage", "cmd.help.storage"}, {"storage clear", "cmd.help.storageclear"}, {"projects", "cmd.help.projects"}, {"select <" + Lang.t("cmd.help.name") + ">", "cmd.help.select"}};
+            {"surplus", "cmd.help.surplus"}, {"storage", "cmd.help.storage"}, {"storage clear", "cmd.help.storageclear"}, {"projects", "cmd.help.projects"}, {"web", "cmd.help.web"}, {"web reset", "cmd.help.webreset"}, {"select <" + Lang.t("cmd.help.name") + ">", "cmd.help.select"}};
         for (String[] command : commands) {
             say("  §e/materialshare " + command[0] + "§r");
             say("    §7" + Lang.t(command[1]));
@@ -103,6 +110,37 @@ public final class ClientCommands {
         }
         String name = project.get().name();
         MinecraftClient.getInstance().send(() -> fi.dy.masa.malilib.gui.GuiBase.openGui(new StorageScreen(null, name, 0, "")));
+    }
+
+    private static void requestWeb(boolean reset) {
+        var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+        buf.writeBoolean(reset);
+        dev.materialshare.McClientNet.send(dev.materialshare.common.Packets.WEB_REQUEST, buf);
+    }
+
+    /** Shows the private link of the web page (or why there is none). */
+    static void onWebLink(dev.materialshare.common.Packets.WebLink link) {
+        var player = MinecraftClient.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        if (link.status() == dev.materialshare.common.Packets.WEB_OFF) {
+            say("§e" + Lang.t("cmd.web.off"));
+            return;
+        }
+        if (link.status() != dev.materialshare.common.Packets.WEB_OK) {
+            say("§e" + Lang.t("cmd.web.full"));
+            return;
+        }
+        String host = dev.materialshare.McClientCompat.serverHost(MinecraftClient.getInstance());
+        String url = "http://" + host + ":" + link.port() + "/#t=" + link.key();
+        say("§a[Litematica MaterialShare]§r " + Lang.t("cmd.web.title"));
+        player.sendMessage(dev.materialshare.McClientCompat.link("  " + Lang.t("cmd.web.open"), url), false);
+        say("§7" + Lang.t("cmd.web.private"));
+        boolean onlyThere = link.bind().equals("127.0.0.1") || link.bind().equals("localhost") || link.bind().equals("::1");
+        if (onlyThere && !host.equals("localhost")) {
+            say("§e" + Lang.t("cmd.web.local"));
+        }
     }
 
     private static void surplus() {

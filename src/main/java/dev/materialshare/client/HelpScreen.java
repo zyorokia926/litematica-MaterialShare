@@ -45,14 +45,15 @@ public class HelpScreen extends NeoScreen implements NoWheelClick {
             new Page("manage", List.of("trash", "tools3")),
             new Page("settings", List.of("config", "hudplace")),
             new Page("commands", List.of()),
-            new Page("server", List.of()));
+            new Page("server", List.of()),
+            new Page("web", List.of()));
 
     /**
      * The protocol version the pages were last checked against. Every new feature that touches the packets raises
      * {@link dev.materialshare.common.ProtocolCheck#PROTOCOL_VERSION}; a test fails until the pages were reviewed
      * (and new pages or pictures added) and this number is raised to match.
      */
-    static final int REVIEWED_PROTOCOL = 19;
+    static final int REVIEWED_PROTOCOL = 20;
 
     private static final int NAV_Y = 28;
     private static final int TOP = 54;

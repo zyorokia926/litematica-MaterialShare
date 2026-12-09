@@ -36,6 +36,20 @@ public final class McCompat {
         return Registries.ITEM.get(id);
     }
 
+    /** The name of an item id as the server knows it (English on a dedicated server); the id when there is no such item. */
+    public static String itemName(String id) {
+        Identifier key = Identifier.tryParse(id);
+        if (key == null || !Registries.ITEM.containsId(key)) {
+            return id;
+        }
+        return Registries.ITEM.get(key).getName().getString();
+    }
+
+    /** Whether the player is an operator of the server (they need not be online). */
+    public static boolean isOperator(MinecraftServer server, java.util.UUID id, String name) {
+        return server.getPlayerManager().isOperator(new com.mojang.authlib.GameProfile(id, name == null || name.isEmpty() ? "?" : name));
+    }
+
     /** The world with this dimension id (for example "minecraft:overworld"), or null. */
     public static ServerWorld world(MinecraftServer server, String dimension) {
         Identifier id = Identifier.tryParse(dimension);

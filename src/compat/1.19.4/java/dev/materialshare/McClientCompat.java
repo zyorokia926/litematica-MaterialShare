@@ -40,6 +40,28 @@ public final class McClientCompat {
                         net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::argument)));
     }
 
+    /** A chat text that opens the address in the browser when clicked (the game asks first). */
+    public static net.minecraft.text.MutableText link(String text, String url) {
+        return net.minecraft.text.Text.literal(text).setStyle(net.minecraft.text.Style.EMPTY
+                .withColor(net.minecraft.util.Formatting.AQUA).withUnderline(true)
+                .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.OPEN_URL, url))
+                .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT, net.minecraft.text.Text.literal(url))));
+    }
+
+    /** The host name the player typed to join this server ("localhost" in a world of their own), without the port. */
+    public static String serverHost(MinecraftClient client) {
+        if (client.isIntegratedServerRunning() || client.getCurrentServerEntry() == null) {
+            return "localhost";
+        }
+        String a = client.getCurrentServerEntry().address.trim();
+        if (a.startsWith("[")) {
+            int end = a.indexOf(']');
+            return end > 0 ? a.substring(0, end + 1) : a;
+        }
+        int colon = a.indexOf(':');
+        return colon >= 0 && a.indexOf(':', colon + 1) < 0 ? a.substring(0, colon) : a;
+    }
+
     /** The stream of a file in the resource packs, or null when there is none. */
     public static java.io.InputStream openResource(net.minecraft.util.Identifier id) throws java.io.IOException {
         var resource = MinecraftClient.getInstance().getResourceManager().getResource(id).orElse(null);

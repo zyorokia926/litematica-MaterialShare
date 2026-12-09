@@ -47,6 +47,7 @@
 | 設定とホットキー | 表示や通知を好みに合わせる | [↓](#f-ja-settings) |
 | チャットコマンド | /materialshare で手早く確認 | [↓](#f-ja-commands) |
 | サーバーの管理者へ | 導入、設定ファイル、データの保存先 | [↓](#f-ja-server) |
+| ウェブで進み具合を見る | スマホやブラウザから、進み具合と担当を見る | [↓](#f-ja-web) |
 
 ## 機能の説明
 
@@ -175,9 +176,10 @@
 >
 > - マテリアルリストの「ツール」には、機能が4つのタブに分かれて入っています。
 > - 【担当】一括割り当て、担当のリセット、持ち物から担当にする、持ち物の取り込み、納品、素材の設定。
-> - 【表示】自分の合計、足りない素材、統計、履歴、最近の動き、余り、保管場所、ゾーン、原材料、自分の担当一覧、使い方。
+> - 【表示】自分の合計、足りない素材、統計、履歴、最近の動き、余り、保管場所、ゾーン、3D プレビュー、原材料、自分の担当一覧、使い方。
 > - 【コピー】進み具合を文章でコピー、Discord 用にコピー、足りない素材を「手伝って」の形でコピー、Discord 用(全部、分けて)、CSV に書き出す、設計図のバックアップ。CSV は、ゲームのフォルダの materialshare/exports に、バックアップは materialshare/backups に、日付つきの名前で保存され、場所がチャットに出ます。
 > - 【管理】メモ、設計図から更新、複製、名前の変更、アーカイブ、ゴミ箱、別名で共有、設定。
+> - 「3D プレビュー」は、設計図を立体で見せます。ドラッグで回し、ホイールで拡大します。右上のボタンで「そのまま」「進み具合」(まだの素材は半透明の青)「担当者」(担当者の色)「素材を選ぶ」(選んだ素材だけが光る)を切り替えます。「ゾーン」のボタンでゾーンの段だけを、高さのつまみで上の段を隠して中を見られます。大きな設計図は、遠くを粗く描くので重くなりません。
 >
 > </details>
 
@@ -344,6 +346,7 @@
 >
 > - 設定は、Litematica のメインメニューの「MaterialShare 設定」、設計図の画面の[設定]、Mod Menu から開けます。
 > - 担当の列や顔の表示、ツールチップ、完了や割り当ての通知、ホイールの増減量、納品の段階を使うか、HUD(残り表示)とその位置、保管場所の表示、エンダーチェストも数えるか、などを変えられます。
+> - 画面のアニメーション(画面が移り変わるときの光の線、ボタンの光、押したときの波、数字が変わるときの動き、確認画面が開いて畳まれる動き、完成の知らせの紙吹雪)は、「Animate the screens」で止められます(見た目だけで、遊びには関係しません)。キーボードでも操作できます: Tab / Shift+Tab でボタンや入力欄を順に選び、矢印キーで隣のボタンへ、Enter か Space で押します。
 > - 「ホットキー」のタブでは、設定画面、設計図画面、原材料、担当列の切り替え、残り表示の切り替え、持っているアイテムを担当にする、元に戻す、絞り込みの切り替え、保管場所の角A・B、角の印を消す、使い方、のキーを決められます。
 >
 > </details>
@@ -364,6 +367,8 @@
 > - `/materialshare storage clear` — 角の印を消す
 > - `/materialshare projects` — 共有している設計図と進み具合
 > - `/materialshare select <名前>` — 設計図を選ぶ
+> - `/materialshare web` — 進み具合のウェブページ(あなた専用のリンク)
+> - `/materialshare web reset` — リンクを作り直す
 > - コマンドは手早く見るためのものです。ほかの操作は、マテリアルリストの画面で行います。
 >
 > </details>
@@ -379,6 +384,23 @@
 > - サーバーには、このMODと Fabric API、malilib、Syncmatica を入れます(Litematica は不要です)。全員のクライアントに同じverの jar が必要で、verが合わないと参加時に理由が表示されます。
 > - 初回の起動で config/litematica_materialshare_server.json が作られます。「maxProjects」で、同時に共有できる設計図の数(1〜64)を決められます。
 > - データはサーバーのワールドに保存されます。MODを入れた全員が全プロジェクトを見られ、誰でも編集できます(操作は履歴に残ります)。保管場所のチェストの中身は、サーバーが読み込んでいる場所だけ数えられます。
+> - 設定ファイルの「web」で、ブラウザで見られる進み具合のページ(見るだけ)を有効にできます(初期はオフ。使い方の「ウェブで進み具合を見る」)。
+>
+> </details>
+
+<a id="f-ja-web"></a>
+
+### ウェブで進み具合を見る
+
+> <details>
+> <summary><b>スマホやブラウザから、進み具合と担当を見る</b></summary>
+>
+>
+> - ゲームの外から、ブラウザで進み具合を見られます(見るだけで、書き換えはできません)。サーバーの管理者が有効にしたときだけ使えます。
+> - チャットで /materialshare web と打つと、あなた専用のリンクが出ます。クリックするとブラウザで開きます。スマホで見るときは、リンクをスマホへ送って開きます。
+> - 見られるもの: あなたが参加している設計図の一覧、全体とゾーンごとの進み具合、素材ごとの必要数・集めた数・担当、足りない素材、人ごとの統計。30 秒ごとに新しくなります。管理者のリンクでは、すべての設計図を見られます。素材の名前は、サーバーの言語(ふつうは英語)で出ます。
+> - リンクは人に渡さないでください。渡してしまったら /materialshare web reset で作り直すと、古いリンクは使えなくなります。
+> - 管理者へ: config/litematica_materialshare_server.json の「web」で、enabled を true にします。port は待ち受けるポート(初期 8790)、bind は 127.0.0.1 ならサーバーの PC からだけ、0.0.0.0 なら同じネットワークのほかの機器からも開けます。HTTPS はありません。インターネットに出すときは、HTTPS のリバースプロキシを前に置いてください。
 >
 > </details>
 
@@ -572,6 +594,7 @@ This add-on puts **who takes an item and how much they have collected** right in
 | Settings and hotkeys | Making the display and the notices fit you | [↓](#f-en-settings) |
 | Chat commands | A quick look from the chat | [↓](#f-en-commands) |
 | For server owners | Installing, the config file, where the data lives | [↓](#f-en-server) |
+| Progress on the web | See progress and assignments from a phone or browser | [↓](#f-en-web) |
 
 ## Feature details
 
@@ -700,9 +723,10 @@ Press an entry to open its explanation and pictures.
 >
 > - "Tools" in the material list holds the features in four tabs.
 > - [Assign] bulk assign, resets, take what I carry, import carried, hand in, item settings.
-> - [View] my totals, missing items, stats, history, recent activity, spare items, storage boxes, zones, raw materials, my assignments, how to use.
+> - [View] my totals, missing items, stats, history, recent activity, spare items, storage boxes, zones, 3D preview, raw materials, my assignments, how to use.
 > - [Copy] copy the progress as text, copy for Discord, copy the unassigned items as a call for help, for Discord (all, in parts), save as CSV, back up the schematic. The CSV goes to materialshare/exports in the game folder and the backup to materialshare/backups, named with the date; the chat says where.
 > - [Manage] note, update from schematic, duplicate, rename, archive, trash, share as..., settings.
+> - "3D preview" shows the schematic in 3D. Drag to turn it, use the wheel to zoom. The buttons at the top right switch between "As built", "Progress" (missing items see-through blue), "Owners" (the colour of who collects it) and "One item" (only the chosen item lights up). The "Zone" button shows only the layers of a zone, the height slider hides the top layers so you can look inside. Big schematics stay smooth: far parts are drawn coarser.
 >
 > </details>
 
@@ -869,6 +893,7 @@ Press an entry to open its explanation and pictures.
 >
 > - The settings open from "MaterialShare settings" in Litematica's main menu, from [Settings] on the schematic screen, and from Mod Menu.
 > - You can change the assignment column and faces, tooltips, completion and assignment notices, the wheel steps, whether the hand-in step is used, the HUD (remaining items) and its place, the storage boxes in the world, whether your ender chest is counted, and more.
+> - The animations of the screens (the line of light when one screen gives way to another, the glow of the buttons, the wave of a click, the rolling numbers, the questions that unfold and fold away, the paper of a finished project) can be stopped with "Animate the screens" (only looks, they never touch the game). The screens also work with the keyboard: Tab / Shift+Tab go through the buttons and text boxes, the arrow keys move to the next button, Enter or Space presses it.
 > - The "Hotkeys" tab sets keys for the settings screen, the schematic screen, raw materials, toggling the column, toggling the corner list, taking the item you hold, undo, cycling the filter, storage corners A and B, clearing the corner marks, and this guide.
 >
 > </details>
@@ -889,6 +914,8 @@ Press an entry to open its explanation and pictures.
 > - `/materialshare storage clear` — clears the corner marks
 > - `/materialshare projects` — the shared schematics and how far they are
 > - `/materialshare select <name>` — picks a schematic
+> - `/materialshare web` — your private link to the progress web page
+> - `/materialshare web reset` — makes a new link
 > - The commands are for a quick look. Everything else is done in the material list screen.
 >
 > </details>
@@ -904,6 +931,23 @@ Press an entry to open its explanation and pictures.
 > - The server needs this mod, Fabric API, malilib and Syncmatica (Litematica is not needed). Every client needs the same version of the jar; when the versions differ, the reason is shown when joining.
 > - config/litematica_materialshare_server.json is created on the first start. "maxProjects" sets how many schematics can be shared at once (1-64).
 > - The data is stored in the world. Everybody with the mod sees all projects and can edit them (every action is in the history). The contents of storage chests are counted only where the server has the chunks loaded.
+> - The "web" part of the settings file turns on a read-only progress page for browsers (off by default; see "Progress on the web").
+>
+> </details>
+
+<a id="f-en-web"></a>
+
+### Progress on the web
+
+> <details>
+> <summary><b>See progress and assignments from a phone or browser</b></summary>
+>
+>
+> - You can see the progress in a browser, outside the game (read only: nothing can be changed there). It works only when the server owner turned it on.
+> - Type /materialshare web in the chat to get your private link. Click it to open it in the browser. To look on a phone, send the link to the phone and open it there.
+> - What you see: the schematics you take part in, the progress of each and of its zones, the needed, collected and assigned counts of every item, the missing items, and the stats per player. It refreshes every 30 seconds. An operator's link shows every schematic. Item names are in the server's language (usually English).
+> - Do not give your link to others. If you did, make a new one with /materialshare web reset; the old link stops working.
+> - For the server owner: in config/litematica_materialshare_server.json, set enabled to true under "web". port is the port to listen on (8790 by default); bind 127.0.0.1 means only the server's computer, 0.0.0.0 means other devices on the network too. There is no HTTPS: to open it to the internet, put a reverse proxy with HTTPS in front of it.
 >
 > </details>
 

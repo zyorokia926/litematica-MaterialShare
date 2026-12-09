@@ -1,0 +1,36 @@
+:root {
+  --bg: #0f1720; --card: #17222e; --line: #263646; --text: #e6edf3; --muted: #8ea0b2;
+  --sky: #5cc8ff; --done: #4fd18b; --todo: #ffb454; --bad: #ff6b6b;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f4f7fa; --card: #ffffff; --line: #d9e2ea; --text: #17212b; --muted: #5b6b7b; --sky: #0a84c6; --done: #18a058; --todo: #c77700; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; background: var(--bg); color: var(--text); }
+header { padding: 14px 16px 6px; }
+h1 { font-size: 18px; margin: 0; color: var(--sky); }
+h2 { font-size: 16px; margin: 0 0 8px; }
+.muted { color: var(--muted); font-size: 13px; }
+.tabs { display: flex; gap: 6px; padding: 6px 16px; overflow-x: auto; }
+.tabs button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; cursor: pointer; }
+.tabs button.on { background: var(--sky); border-color: var(--sky); color: #04131d; font-weight: 600; }
+main { padding: 8px 16px 24px; max-width: 900px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+.bar { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 6px 0; }
+.bar > span { display: block; height: 100%; background: var(--done); }
+.row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.big { font-size: 22px; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.done { color: var(--done); }
+.todo { color: var(--todo); }
+.mine { color: var(--sky); font-weight: 600; }
+.pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; margin: 1px 2px; font-size: 12px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.filters button { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.filters button.on { border-color: var(--sky); color: var(--sky); }
+input[type=search] { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+.error { color: var(--bad); }
+footer { padding: 0 16px 20px; }

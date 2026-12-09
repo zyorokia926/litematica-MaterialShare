@@ -135,6 +135,11 @@ public final class ClientNet implements ClientModInitializer {
             client.execute(() -> ClientProjectCache.setStorage(data));
         });
 
+        dev.materialshare.McClientNet.receive(Packets.WEB_LINK, (client, handler, buf, sender) -> {
+            Packets.WebLink link = Packets.readWebLink(buf);
+            client.execute(() -> ClientCommands.onWebLink(link));
+        });
+
         dev.materialshare.McClientNet.receive(Packets.FOUND, (client, handler, buf, sender) -> {
             Packets.Found found = Packets.readFound(buf);
             client.execute(() -> Pickup.onFound(found));

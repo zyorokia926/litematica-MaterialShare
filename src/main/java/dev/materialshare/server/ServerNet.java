@@ -39,6 +39,7 @@ public final class ServerNet {
         registerPlayerSources();
         StorageTracker.register();
         EnderTracker.register();
+        WebServer.register();
         registerStorage();
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -47,6 +48,7 @@ public final class ServerNet {
             LAST_PLAYERS_REQUEST.remove(handler.getPlayer().getUuid());
             LAST_FEED.remove(handler.getPlayer().getUuid());
             LAST_FIND.remove(handler.getPlayer().getUuid());
+            LAST_WEB.remove(handler.getPlayer().getUuid());
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -552,6 +554,7 @@ public final class ServerNet {
 
     private static final Map<UUID, Long> LAST_ACTIVITY = new HashMap<>();
     private static final Map<UUID, Long> LAST_FIND = new HashMap<>();
+    private static final Map<UUID, Long> LAST_WEB = new HashMap<>();
 
     private static void registerStorage() {
         dev.materialshare.McNet.receive(Packets.STORAGE_ADD, (server, player, handler, buf, sender) -> {
@@ -602,6 +605,30 @@ public final class ServerNet {
                 });
             });
         });
+        dev.materialshare.McNet.receive(Packets.WEB_REQUEST, (server, player, handler, buf, sender) -> {
+            boolean reset = buf.readBoolean();
+            server.execute(() -> {
+                long now = System.currentTimeMillis();
+                Long last = LAST_WEB.get(player.getUuid());
+                if (last != null && now - last < 2000) {
+                    return;
+                }
+                LAST_WEB.put(player.getUuid(), now);
+                ServerConfig config = ServerConfig.get();
+                Packets.WebLink link;
+                if (!config.webEnabled() || !WebServer.running()) {
+                    link = new Packets.WebLink(Packets.WEB_OFF, 0, "", "");
+                } else {
+                    link = WebServer.tokenFor(player.getUuid(), reset)
+                            .map(key -> new Packets.WebLink(Packets.WEB_OK, config.webPort(), config.webBind(), key))
+                            .orElse(new Packets.WebLink(Packets.WEB_FULL, 0, "", ""));
+                }
+                PacketByteBuf out = new PacketByteBuf(Unpooled.buffer());
+                Packets.writeWebLink(out, link);
+                send(player, Packets.WEB_LINK, out);
+            });
+        });
+
         dev.materialshare.McNet.receive(Packets.TAKE, (server, player, handler, buf, sender) -> {
             Packets.Import take = Packets.readImport(buf);
             server.execute(() -> MaterialShareState.get(server).registry().get(take.project()).ifPresent(project -> {
