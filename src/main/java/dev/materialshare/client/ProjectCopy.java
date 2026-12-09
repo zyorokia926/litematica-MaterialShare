@@ -81,6 +81,19 @@ final class ProjectCopy {
         }
     }
 
+    /** Saves the project as an Excel workbook (.xlsx, opens in Google Sheets too) and says where it went. */
+    static void xlsx(Project project) {
+        byte[] bytes = dev.materialshare.common.Xlsx.project(project, ClientProjectCache::nameOf, UiText::itemName, Lang.TRANSLATOR,
+                ClientProjectCache.storage(project.name()).stock());
+        try {
+            java.nio.file.Path file = folder("exports").resolve(fileName(project.name(), ".xlsx"));
+            java.nio.file.Files.write(file, bytes);
+            saved(file, "export.saved");
+        } catch (java.io.IOException | RuntimeException e) {
+            InfoUtils.showGuiMessage(Message.MessageType.ERROR, Lang.t("export.failed", e.getMessage()));
+        }
+    }
+
     /** Copies the schematic file of the list's placement to the backups folder, with the date in its name. */
     static void backup(fi.dy.masa.litematica.materials.MaterialListBase list) {
         java.io.File source = list instanceof PlacementHolder holder && holder.materialshare$placement() != null

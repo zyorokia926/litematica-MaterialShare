@@ -170,6 +170,20 @@ public final class McClientCompat {
         RenderSystem.applyModelViewMatrix();
     }
 
+    /** Reads a part of the last frame (pixels, top left origin) and saves it as a PNG file. */
+    public static void saveFrameRegion(MinecraftClient client, int x, int y, int w, int h, java.nio.file.Path file) throws java.io.IOException {
+        try (net.minecraft.client.texture.NativeImage frame = net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.getFramebuffer())) {
+            int x0 = Math.max(0, Math.min(x, frame.getWidth() - 1));
+            int y0 = Math.max(0, Math.min(y, frame.getHeight() - 1));
+            int cw = Math.max(1, Math.min(w, frame.getWidth() - x0));
+            int ch = Math.max(1, Math.min(h, frame.getHeight() - y0));
+            try (net.minecraft.client.texture.NativeImage part = new net.minecraft.client.texture.NativeImage(cw, ch, false)) {
+                frame.copyRect(part, x0, y0, 0, 0, cw, ch, false, false);
+                part.writeTo(file);
+            }
+        }
+    }
+
     /** A vanilla button (for adding to a vanilla screen). */
     public static net.minecraft.client.gui.widget.ButtonWidget button(int x, int y, int w, int h, String text, Runnable onPress) {
         return net.minecraft.client.gui.widget.ButtonWidget.builder(dev.materialshare.McCompat.literal(text), b -> onPress.run()).dimensions(x, y, w, h).build();

@@ -70,6 +70,7 @@ class ProjectToolsScreen extends GridScreen {
         view.add(Cell.when(has, Lang.t("act.preview3d"), Lang.t("act.preview3d.tip"),
                 () -> openGui(new Preview3dScreen(materialList, me, p.name())), need));
         view.add(Cell.when(has, Lang.t("act.breakdown"), Lang.t("act.breakdown.tip"), () -> openGui(new BreakdownScreen(me, p.name(), 0, "")), need));
+        view.add(Cell.when(has, Lang.t("act.shulker"), Lang.t("act.shulker.tip"), () -> openGui(new ShulkerPackScreen(me, p.name(), 0, "")), need));
         view.add(Cell.of(Lang.t("overview.mine"), Lang.t("overview.mine.tip"), () -> openGui(new MyAssignmentsScreen(me, null, 0, ""))));
 
         List<Cell> copy = new ArrayList<>();
@@ -78,6 +79,8 @@ class ProjectToolsScreen extends GridScreen {
         copy.add(Cell.when(has, Lang.t("act.recruit"), Lang.t("act.recruit.tip"), () -> ProjectCopy.recruit(p), need));
         copy.add(Cell.when(has, Lang.t("act.discordparts"), Lang.t("act.discordparts.tip"), () -> ProjectCopy.discordParts(p), need));
         copy.add(Cell.when(has, Lang.t("act.csv"), Lang.t("act.csv.tip"), () -> ProjectCopy.csv(p), need));
+        copy.add(Cell.when(has, Lang.t("act.xlsx"), Lang.t("act.xlsx.tip"), () -> ProjectCopy.xlsx(p), need));
+        copy.add(Cell.when(has, Lang.t("act.png"), Lang.t("act.png.tip"), () -> openGui(new PngExportScreen(me, p)), need));
         copy.add(Cell.of(Lang.t("act.backup"), Lang.t("act.backup.tip"), () -> ProjectCopy.backup(materialList)));
 
         List<Cell> manage = new ArrayList<>();
