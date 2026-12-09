@@ -102,6 +102,28 @@ final class ProjectActions {
         return region.map(r -> Parts.required(list, r)).orElseGet(() -> ProjectNames.required(list));
     }
 
+    /** The first changes of an update, one per line (new, more, fewer, no longer in the schematic). */
+    static String diffLines(Project project, Map<String, Integer> wanted) {
+        var changes = dev.materialshare.common.SchematicDiff.of(project, wanted);
+        StringBuilder s = new StringBuilder();
+        int shown = 0;
+        for (var c : changes) {
+            if (shown == 10) {
+                s.append("\n§7").append(Lang.t("update.diff.more", changes.size() - shown));
+                break;
+            }
+            String name = UiText.escapeFormat(UiText.itemName(c.itemId()));
+            s.append("\n").append(switch (c.kind()) {
+                case ADDED -> "§a" + Lang.t("update.diff.added", name, c.after());
+                case MORE, LESS -> (c.kind() == dev.materialshare.common.SchematicDiff.Kind.MORE ? "§e" : "§b")
+                        + Lang.t("update.diff.changed", name, c.before(), c.after());
+                case GONE -> "§7" + Lang.t("update.diff.gone", name, c.before());
+            });
+            shown++;
+        }
+        return s.toString();
+    }
+
     /** Brings the project's required amounts in line with the schematic as it is now (nothing is removed). */
     static void updateFromSchematic(MaterialListBase list, Project project, Screen screen) {
         Map<String, Integer> wanted = requiredFor(list, project.name());
@@ -137,6 +159,6 @@ final class ProjectActions {
             public boolean onActionCancelled() {
                 return false;
             }
-        }, screen, Lang.t("update.confirm", a, c, obsolete), false));
+        }, screen, Lang.t("update.confirm", a, c, obsolete) + diffLines(project, wanted), false));
     }
 }

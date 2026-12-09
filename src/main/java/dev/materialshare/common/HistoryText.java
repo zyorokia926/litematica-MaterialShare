@@ -82,6 +82,13 @@ public final class HistoryText {
                     ? tr.tr("litematica_materialshare.history.trade.give.storage", actor, itemName, e.value(), e.other())
                     : tr.tr("litematica_materialshare.history.trade.give", actor, itemName, e.value(), target, e.other());
             case TRADE_GET -> tr.tr("litematica_materialshare.history.trade.get", actor, itemName, e.value(), e.other());
+            case ZONE_BUILDER_ON -> self ? tr.tr("litematica_materialshare.history.builder.on.self", actor, e.other())
+                    : tr.tr("litematica_materialshare.history.builder.on", actor, target, e.other());
+            case ZONE_BUILDER_OFF -> self ? tr.tr("litematica_materialshare.history.builder.off.self", actor, e.other())
+                    : tr.tr("litematica_materialshare.history.builder.off", actor, target, e.other());
+            case AUTO_RELEASED -> e.value() > 0 ? tr.tr("litematica_materialshare.history.released.idle", target, itemName, e.value())
+                    : tr.tr("litematica_materialshare.history.released.deadline", target, itemName);
+            case CHEST_ITEMS -> tr.tr("litematica_materialshare.history.chestitems", actor, e.other(), e.value());
         };
     }
 }

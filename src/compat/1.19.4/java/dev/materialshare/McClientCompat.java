@@ -170,6 +170,11 @@ public final class McClientCompat {
         RenderSystem.applyModelViewMatrix();
     }
 
+    /** Grass, snow layers, flowers and the like: blocks a player places over without thinking (not "extra" blocks). */
+    public static boolean isReplaceable(net.minecraft.block.BlockState state) {
+        return state.getMaterial().isReplaceable();
+    }
+
     /** Reads a part of the last frame (pixels, top left origin) and saves it as a PNG file. */
     public static void saveFrameRegion(MinecraftClient client, int x, int y, int w, int h, java.nio.file.Path file) throws java.io.IOException {
         try (net.minecraft.client.texture.NativeImage frame = net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.getFramebuffer())) {

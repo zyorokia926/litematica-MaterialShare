@@ -674,6 +674,22 @@ public final class ServerNet {
                 });
             });
         });
+        dev.materialshare.McNet.receive(Packets.ZONE_BUILDER, (server, player, handler, buf, sender) -> {
+            Packets.ZoneBuilder b = Packets.readZoneBuilder(buf);
+            server.execute(() -> {
+                MaterialShareState state = MaterialShareState.get(server);
+                state.registry().get(b.project()).ifPresent(project -> {
+                    if (project.setBuilder(b.zone(), b.player(), b.on())) {
+                        long now = System.currentTimeMillis();
+                        project.history().add(new History.Event(now, player.getUuid(),
+                                b.on() ? History.Kind.ZONE_BUILDER_ON : History.Kind.ZONE_BUILDER_OFF, "", b.player(), 0, b.zone()));
+                        project.touch(player.getUuid(), now);
+                        state.markDirty();
+                        broadcastZones(server, project);
+                    }
+                });
+            });
+        });
         dev.materialshare.McNet.receive(Packets.ZONE_REMOVE, (server, player, handler, buf, sender) -> {
             String name = buf.readString(Packets.MAX_STRING);
             String zone = buf.readString(Packets.MAX_STRING);

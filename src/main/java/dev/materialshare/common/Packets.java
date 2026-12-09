@@ -750,23 +750,59 @@ public final class Packets {
         return new ZoneAdd(project, readZone(buf));
     }
 
-    public record ZoneList(String project, java.util.List<Zone> zones) {
+    /** The zones of a project and who places each of them. */
+    public record ZoneList(String project, java.util.List<Zone> zones, Map<String, java.util.Set<UUID>> builders) {
+        public ZoneList(String project, java.util.List<Zone> zones) {
+            this(project, zones, Map.of());
+        }
     }
 
     public static void writeZones(PacketByteBuf buf, Project project) {
         buf.writeString(project.name(), MAX_STRING);
         buf.writeVarInt(project.zones().size());
-        project.zones().forEach(z -> writeZone(buf, z));
+        project.zones().forEach(z -> {
+            writeZone(buf, z);
+            java.util.Set<UUID> who = project.buildersOf(z.name());
+            buf.writeVarInt(who.size());
+            who.forEach(buf::writeUuid);
+        });
     }
 
     public static ZoneList readZones(PacketByteBuf buf) {
         String name = buf.readString(MAX_STRING);
         int n = Math.min(buf.readVarInt(), Zone.MAX_ZONES);
         java.util.List<Zone> zones = new java.util.ArrayList<>();
+        Map<String, java.util.Set<UUID>> builders = new java.util.LinkedHashMap<>();
         for (int i = 0; i < n; i++) {
-            zones.add(readZone(buf));
+            Zone z = readZone(buf);
+            zones.add(z);
+            int m = Math.min(buf.readVarInt(), Project.MAX_BUILDERS);
+            java.util.Set<UUID> who = new java.util.LinkedHashSet<>();
+            for (int j = 0; j < m; j++) {
+                who.add(buf.readUuid());
+            }
+            if (!who.isEmpty()) {
+                builders.put(z.name(), who);
+            }
         }
-        return new ZoneList(name, zones);
+        return new ZoneList(name, zones, builders);
+    }
+
+    /** project, zone, player, on: puts a player on (or off) placing a zone (answered with ZONES to everybody). */
+    public static final Identifier ZONE_BUILDER = id("zone_builder");
+
+    public record ZoneBuilder(String project, String zone, UUID player, boolean on) {
+    }
+
+    public static void writeZoneBuilder(PacketByteBuf buf, ZoneBuilder b) {
+        buf.writeString(b.project(), MAX_STRING);
+        buf.writeString(b.zone(), MAX_STRING);
+        buf.writeUuid(b.player());
+        buf.writeBoolean(b.on());
+    }
+
+    public static ZoneBuilder readZoneBuilder(PacketByteBuf buf) {
+        return new ZoneBuilder(buf.readString(MAX_STRING), buf.readString(MAX_STRING), buf.readUuid(), buf.readBoolean());
     }
 
     /** The boxes of a project and what the chests in them hold, per item. */

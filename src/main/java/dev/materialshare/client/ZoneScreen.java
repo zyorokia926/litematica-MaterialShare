@@ -44,7 +44,11 @@ class ZoneScreen extends SearchListScreen<Zone> {
     String detailOf(Zone z) {
         Project p = ClientProjectCache.get(project).orElse(null);
         int percent = p == null ? 0 : z.percent(p);
-        return Lang.t("zone.detail", z.fromLayer(), z.toLayer(), z.required().size(), percent);
+        var who = ClientProjectCache.builders(project, z.name());
+        String builders = who.isEmpty() ? "  §7" + Lang.t("zone.builders.none")
+                : "  §b" + Lang.t("zone.builders", who.stream().map(ClientProjectCache::nameOf).map(UiText::escapeFormat)
+                        .collect(java.util.stream.Collectors.joining(", ")));
+        return Lang.t("zone.detail", z.fromLayer(), z.toLayer(), z.required().size(), percent) + builders;
     }
 
     @Override
@@ -54,6 +58,12 @@ class ZoneScreen extends SearchListScreen<Zone> {
             acts.add(new Act<>(Lang.t("zone.unchoose"), Lang.t("zone.unchoose.tip"), x -> choose(null)));
         } else {
             acts.add(new Act<>("§a" + Lang.t("zone.choose"), Lang.t("zone.choose.tip"), x -> choose(x.name())));
+        }
+        java.util.UUID self = RowOverlay.selfId();
+        if (self != null && ClientProjectCache.builders(project, z.name()).contains(self)) {
+            acts.add(new Act<>(Lang.t("zone.build.off"), Lang.t("zone.build.off.tip"), x -> ClientNet.sendZoneBuilder(project, x.name(), self, false)));
+        } else if (self != null) {
+            acts.add(new Act<>("§b" + Lang.t("zone.build.on"), Lang.t("zone.build.on.tip"), x -> ClientNet.sendZoneBuilder(project, x.name(), self, true)));
         }
         acts.add(new Act<>(Lang.t("zone.remove"), Lang.t("zone.remove.tip"), x -> ClientNet.sendZoneRemove(project, x.name())));
         return acts;

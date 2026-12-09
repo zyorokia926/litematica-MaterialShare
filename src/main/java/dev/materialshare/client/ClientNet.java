@@ -541,6 +541,13 @@ public final class ClientNet implements ClientModInitializer {
         dev.materialshare.McClientNet.send(Packets.ZONE_ADD, buf);
     }
 
+    /** Puts a player on (or off) placing a zone. */
+    static void sendZoneBuilder(String project, String zone, java.util.UUID who, boolean on) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        Packets.writeZoneBuilder(buf, new Packets.ZoneBuilder(project, zone, who, on));
+        dev.materialshare.McClientNet.send(Packets.ZONE_BUILDER, buf);
+    }
+
     static void sendZoneRemove(String project, String zone) {
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeString(project, Packets.MAX_STRING);

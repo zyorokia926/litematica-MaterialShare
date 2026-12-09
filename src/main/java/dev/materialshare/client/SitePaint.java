@@ -45,6 +45,17 @@ public final class SitePaint {
     private static final int MAX_DRAWN = 12_000;
     private static final int SEND_EVERY_TICKS = 40;
     private static final int RED = 0xFFFF4040;
+    /** Right block, wrong direction or state (a stair turned the other way, a slab on the wrong half). */
+    private static final int ORANGE = 0xFFFFA030;
+    /** Something stands where the schematic has air. */
+    private static final int PURPLE = 0xFFC060FF;
+    /** Marks of the kinds that are not "not placed yet" (those hold the item id). */
+    static final String WRONG_STATE = "\u0001state";
+    static final String EXTRA = "\u0001extra";
+    /** Properties that change by themselves or by neighbours and are not worth an outline. */
+    private static final java.util.Set<String> IGNORED = java.util.Set.of("distance", "persistent", "power", "powered", "triggered",
+            "age", "stage", "moisture", "note", "occupied", "lit", "snowy", "has_book", "has_record", "honey_level", "bites",
+            "charges", "level", "hatch", "eggs", "pickles", "candles", "rotation_hidden");
 
     private record Column(Map<String, Integer> placed, long[] marks, String[] items, int count) {
     }
@@ -104,6 +115,8 @@ public final class SitePaint {
         int budget = Configs.Generic.SHOW_SITE.getBooleanValue() ? BUDGET_SHOWN : BUDGET_QUIET;
         int reach = Configs.Generic.SITE_DISTANCE.getIntegerValue() + 16;
         MaterialCache cache = MaterialCache.getInstance();
+        boolean checkState = Configs.Generic.SITE_STATE.getBooleanValue();
+        boolean extra = Configs.Generic.SITE_EXTRA.getBooleanValue();
         while (budget > 0 && !columns.isEmpty()) {
             long[] c = columns.get(cursor);
             cursor = (cursor + 1) % columns.size();
@@ -129,6 +142,18 @@ public final class SitePaint {
                         pos.set(x, y, z);
                         BlockState want = schematicWorld.getBlockState(pos);
                         if (want.isAir()) {
+                            if (near && extra && count < MAX_MARKS_PER_COLUMN) {
+                                BlockState have = client.world.getBlockState(pos);
+                                if (!have.isAir() && have.getFluidState().isEmpty() && !dev.materialshare.McClientCompat.isReplaceable(have)) {
+                                    if (count == marks.length) {
+                                        marks = java.util.Arrays.copyOf(marks, Math.max(16, Math.min(MAX_MARKS_PER_COLUMN, marks.length * 2)));
+                                        items = java.util.Arrays.copyOf(items, marks.length);
+                                    }
+                                    marks[count] = pos.asLong();
+                                    items[count] = EXTRA;
+                                    count++;
+                                }
+                            }
                             continue;
                         }
                         any = true;
@@ -141,9 +166,18 @@ public final class SitePaint {
                                     placed.merge(Inventory.idOf(s), s.getCount(), Integer::sum);
                                 }
                             }
+                            if (near && checkState && have != want && count < MAX_MARKS_PER_COLUMN && stateDiffers(want, have)) {
+                                if (count == marks.length) {
+                                    marks = java.util.Arrays.copyOf(marks, Math.max(16, Math.min(MAX_MARKS_PER_COLUMN, marks.length * 2)));
+                                    items = java.util.Arrays.copyOf(items, marks.length);
+                                }
+                                marks[count] = pos.asLong();
+                                items[count] = WRONG_STATE;
+                                count++;
+                            }
                         } else if (near && count < MAX_MARKS_PER_COLUMN) {
                             if (count == marks.length) {
-                                marks = java.util.Arrays.copyOf(marks, Math.min(MAX_MARKS_PER_COLUMN, marks.length * 2));
+                                marks = java.util.Arrays.copyOf(marks, Math.max(16, Math.min(MAX_MARKS_PER_COLUMN, marks.length * 2)));
                                 items = java.util.Arrays.copyOf(items, marks.length);
                             }
                             boolean missing = have.isAir() || !have.getFluidState().isEmpty();
@@ -209,20 +243,45 @@ public final class SitePaint {
         }
     }
 
-    /** Marks of the columns near the player (for the probe and the how-to): [not placed, wrong]. */
+    /** Marks of the columns near the player (for the probe, the HUD and the how-to): [not placed, wrong, wrong state, extra]. */
     static int[] markCounts() {
         int missing = 0;
         int wrong = 0;
+        int state = 0;
+        int extra = 0;
         for (Column c : scanned.values()) {
             for (int i = 0; i < c.count; i++) {
-                if (c.items[i] == null) {
+                String item = c.items[i];
+                if (item == null) {
                     wrong++;
+                } else if (item == WRONG_STATE) {
+                    state++;
+                } else if (item == EXTRA) {
+                    extra++;
                 } else {
                     missing++;
                 }
             }
         }
-        return new int[] {missing, wrong};
+        return new int[] {missing, wrong, state, extra};
+    }
+
+    /** True when the site is being compared (for the HUD line). */
+    static boolean scanning() {
+        return project != null && !scanned.isEmpty();
+    }
+
+    /** True when a property that matters (the facing, the half, the shape...) differs between the two states. */
+    static boolean stateDiffers(BlockState want, BlockState have) {
+        for (var property : want.getProperties()) {
+            if (IGNORED.contains(property.getName()) || !have.contains(property)) {
+                continue;
+            }
+            if (!want.get(property).equals(have.get(property))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The colours of the people of every item (sorted as on the 3D preview), worked out again when the project changes. */
@@ -309,6 +368,8 @@ public final class SitePaint {
         BufferBuilder fill = Tessellator.getInstance().getBuffer();
         fill.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         List<Long> wrong = new ArrayList<>();
+        List<Long> wrongState = new ArrayList<>();
+        List<Long> extra = new ArrayList<>();
         int drawn = 0;
         for (Column c : scanned.values()) {
             for (int i = 0; i < c.count && drawn < MAX_DRAWN; i++) {
@@ -322,6 +383,14 @@ public final class SitePaint {
                     wrong.add(l);
                     continue;
                 }
+                if (c.items[i] == WRONG_STATE) {
+                    wrongState.add(l);
+                    continue;
+                }
+                if (c.items[i] == EXTRA) {
+                    extra.add(l);
+                    continue;
+                }
                 int argb = colorAt(c.items[i], l);
                 float r = (argb >> 16 & 255) / 255f, g = (argb >> 8 & 255) / 255f, bl = (argb & 255) / 255f;
                 box(m, fill, x + 0.1f, y + 0.1f, z + 0.1f, x + 0.9f, y + 0.9f, z + 0.9f, r, g, bl, 0.38f);
@@ -330,22 +399,28 @@ public final class SitePaint {
         }
         Tessellator.getInstance().draw();
         RenderSystem.depthMask(true);
-        if (!wrong.isEmpty()) {
+        if (!wrong.isEmpty() || !wrongState.isEmpty() || !extra.isEmpty()) {
             dev.materialshare.McClientCompat.useShaderLines();
             RenderSystem.lineWidth(2f);
             BufferBuilder lines = Tessellator.getInstance().getBuffer();
             lines.begin(VertexFormat.DrawMode.LINES, VertexFormats.LINES);
-            for (long l : wrong) {
-                int x = BlockPos.unpackLongX(l), y = BlockPos.unpackLongY(l), z = BlockPos.unpackLongZ(l);
-                WorldRenderer.drawBox(m, lines, x - 0.01, y - 0.01, z - 0.01, x + 1.01, y + 1.01, z + 1.01,
-                        (RED >> 16 & 255) / 255f, (RED >> 8 & 255) / 255f, (RED & 255) / 255f, 1f);
-            }
+            outline(m, lines, wrong, RED);
+            outline(m, lines, wrongState, ORANGE);
+            outline(m, lines, extra, PURPLE);
             Tessellator.getInstance().draw();
             RenderSystem.lineWidth(1f);
         }
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         m.pop();
+    }
+
+    private static void outline(MatrixStack m, BufferBuilder lines, List<Long> where, int color) {
+        for (long l : where) {
+            int x = BlockPos.unpackLongX(l), y = BlockPos.unpackLongY(l), z = BlockPos.unpackLongZ(l);
+            WorldRenderer.drawBox(m, lines, x - 0.01, y - 0.01, z - 0.01, x + 1.01, y + 1.01, z + 1.01,
+                    (color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 1f);
+        }
     }
 
     private static void box(MatrixStack m, BufferBuilder b, float x1, float y1, float z1, float x2, float y2, float z2,

@@ -16,7 +16,15 @@ public final class History {
         /** Items of this project went to another one ({@code other}); {@code target} offered them (none: the storage). */
         TRADE_GIVE,
         /** Items came from another project ({@code other}) and were added to the actor's collected count. */
-        TRADE_GET;
+        TRADE_GET,
+        /** {@code target} was put on placing the zone {@code other}. */
+        ZONE_BUILDER_ON,
+        /** {@code target} was taken off placing the zone {@code other}. */
+        ZONE_BUILDER_OFF,
+        /** {@code target} was taken off {@code itemId} by the server: idle for {@code value} days, or (value 0) past the deadline. */
+        AUTO_RELEASED,
+        /** The items a storage chest is meant for were set ({@code other}: where the chest is, {@code value}: how many items). */
+        CHEST_ITEMS;
 
         public static Kind of(int ordinal) {
             Kind[] all = values();

@@ -107,7 +107,20 @@ public final class ClientProjectCache {
         return TASKS.getOrDefault(project, java.util.List.of());
     }
 
+    private static final Map<String, Map<String, java.util.Set<UUID>>> BUILDERS = new LinkedHashMap<>();
+
+    /** Who places the blocks of a zone. */
+    public static java.util.Set<UUID> builders(String project, String zone) {
+        return BUILDERS.getOrDefault(project, Map.of()).getOrDefault(zone, java.util.Set.of());
+    }
+
+    /** The zones of a project the player places. */
+    public static java.util.List<dev.materialshare.common.Zone> zonesBuiltBy(String project, UUID who) {
+        return zones(project).stream().filter(z -> builders(project, z.name()).contains(who)).toList();
+    }
+
     static void setZones(dev.materialshare.common.Packets.ZoneList list) {
+        BUILDERS.put(list.project(), list.builders());
         if (list.zones().isEmpty()) {
             ZONES.remove(list.project());
         } else {
@@ -157,6 +170,7 @@ public final class ClientProjectCache {
         ACTIVITY.clear();
         REMOVED.clear();
         ZONES.clear();
+        BUILDERS.clear();
         TASKS.clear();
         projects.forEach(p -> PROJECTS.put(p.name(), p));
         version++;
@@ -393,6 +407,7 @@ public final class ClientProjectCache {
         ACTIVITY_ASKED.clear();
         REMOVED.clear();
         ZONES.clear();
+        BUILDERS.clear();
         TASKS.clear();
         CHOSEN_ZONE.clear();
         ender = Map.of();

@@ -56,6 +56,12 @@ public final class Configs {
                 "Paint the site in the colours of the people");
         public static final ConfigInteger SITE_DISTANCE = new ConfigInteger("materialshareSiteDistance", 48, 8, 128,
                 "How far from you the site is painted (in blocks).");
+        public static final ConfigBoolean SITE_STATE = new ConfigBoolean("materialshareSiteState", true,
+                "On the painted site, outlines in orange the right blocks that face the wrong way or are in the wrong state.",
+                "Outline blocks in the wrong state");
+        public static final ConfigBoolean SITE_EXTRA = new ConfigBoolean("materialshareSiteExtra", false,
+                "On the painted site, outlines in purple the blocks that stand where the schematic has air (grass and snow are left out).",
+                "Outline extra blocks");
         public static final ConfigBoolean COUNT_PLACED = new ConfigBoolean("materialshareCountPlaced", true,
                 "Counts the correctly placed blocks of the selected schematic in the loaded chunks and shares the numbers with everybody.",
                 "Count and share the placed blocks");
@@ -76,7 +82,7 @@ public final class Configs {
                 "Amount changed per wheel step with Shift held (64 = one stack).");
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(SHOW_OVERLAY, SHOW_FACES,
-                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_TASKS_HUD, SHOW_STORAGE, SHOW_SITE, SITE_DISTANCE, COUNT_PLACED, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
+                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_TASKS_HUD, SHOW_STORAGE, SHOW_SITE, SITE_DISTANCE, SITE_STATE, SITE_EXTRA, COUNT_PLACED, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
                 WHEEL_STEP_SHIFT);
 
         private Generic() {

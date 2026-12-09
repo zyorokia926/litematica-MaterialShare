@@ -215,7 +215,37 @@ public final class Project {
     }
 
     public boolean removeZone(String name) {
+        zoneBuilders.remove(name);
         return zones.removeIf(z -> z.name().equals(name));
+    }
+
+    /** Who places the blocks of each zone (zone name to players); collecting stays with the items. */
+    private final Map<String, java.util.Set<UUID>> zoneBuilders = new LinkedHashMap<>();
+    public static final int MAX_BUILDERS = 20;
+
+    public Map<String, java.util.Set<UUID>> zoneBuilders() {
+        return zoneBuilders;
+    }
+
+    public java.util.Set<UUID> buildersOf(String zone) {
+        return zoneBuilders.getOrDefault(zone, java.util.Set.of());
+    }
+
+    /** Puts a player on (or takes them off) placing a zone. False when nothing changed or the zone does not exist. */
+    public boolean setBuilder(String zone, UUID who, boolean on) {
+        if (who == null || zones.stream().noneMatch(z -> z.name().equals(zone))) {
+            return false;
+        }
+        if (on) {
+            java.util.Set<UUID> set = zoneBuilders.computeIfAbsent(zone, k -> new java.util.LinkedHashSet<>());
+            return set.size() < MAX_BUILDERS && set.add(who);
+        }
+        java.util.Set<UUID> set = zoneBuilders.get(zone);
+        boolean changed = set != null && set.remove(who);
+        if (set != null && set.isEmpty()) {
+            zoneBuilders.remove(zone);
+        }
+        return changed;
     }
 
     public Map<UUID, Long> activity() {

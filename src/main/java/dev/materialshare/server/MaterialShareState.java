@@ -184,6 +184,13 @@ public class MaterialShareState extends PersistentState {
                 items.add(i);
             });
             c.put("items", items);
+            NbtList builders = new NbtList();
+            for (java.util.UUID who : project.buildersOf(z.name())) {
+                NbtCompound b = new NbtCompound();
+                b.putUuid("p", who);
+                builders.add(b);
+            }
+            c.put("builders", builders);
             zones.add(c);
         }
         p.put("zones", zones);
@@ -295,7 +302,11 @@ public class MaterialShareState extends PersistentState {
                 NbtCompound ic = (NbtCompound) ie;
                 counts.put(ic.getString("id"), ic.getInt("n"));
             }
-            project.putZone(dev.materialshare.common.Zone.of(zc.getString("name"), zc.getInt("from"), zc.getInt("to"), counts));
+            dev.materialshare.common.Zone zone = dev.materialshare.common.Zone.of(zc.getString("name"), zc.getInt("from"), zc.getInt("to"), counts);
+            project.putZone(zone);
+            for (NbtElement be : zc.getList("builders", NbtElement.COMPOUND_TYPE)) {
+                project.setBuilder(zone.name(), ((NbtCompound) be).getUuid("p"), true);
+            }
         }
         java.util.List<dev.materialshare.common.Task> tasks = new java.util.ArrayList<>();
         for (NbtElement te : p.getList("tasks", NbtElement.COMPOUND_TYPE)) {

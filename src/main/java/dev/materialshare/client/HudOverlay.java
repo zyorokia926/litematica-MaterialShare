@@ -112,8 +112,29 @@ public final class HudOverlay {
         int placed = ClientProjectCache.totalPlaced(project.get());
         String title = project.get().name() + (zone.isPresent() ? " §e[" + zone.get().name() + "]§r" : "") + "  §7" + percent + "%"
                 + (placed > 0 && zone.isEmpty() && project.get().totalRequired() > 0
-                        ? "  §b" + Lang.t("hud.placed", (int) (100L * placed / project.get().totalRequired())) : "");
+                        ? "  §b" + Lang.t("hud.placed", (int) (100L * placed / project.get().totalRequired())) : "")
+                + siteMarks() + myZones(project.get().name(), self);
         return layoutOf(client, title, lines, percent);
+    }
+
+    /** The zones you place, so you know where to build. */
+    private static String myZones(String project, UUID self) {
+        var mine = ClientProjectCache.zonesBuiltBy(project, self);
+        if (mine.isEmpty()) {
+            return "";
+        }
+        return "  §b" + Lang.t("hud.build", mine.stream().map(z -> z.name() + " " + z.fromLayer() + "-" + z.toLayer())
+                .collect(java.util.stream.Collectors.joining(", ")));
+    }
+
+    /** The wrong, wrongly turned and extra blocks near you, while the site is painted. */
+    private static String siteMarks() {
+        if (!Configs.Generic.SHOW_SITE.getBooleanValue() || !SitePaint.scanning()) {
+            return "";
+        }
+        int[] m = SitePaint.markCounts();
+        return (m[1] > 0 ? "  §c" + Lang.t("hud.site.wrong", m[1]) : "") + (m[2] > 0 ? "  §6" + Lang.t("hud.site.state", m[2]) : "")
+                + (m[3] > 0 ? "  §d" + Lang.t("hud.site.extra", m[3]) : "");
     }
 
     /** A made-up box, for the screen where the player drags it into place. */
