@@ -51,3 +51,35 @@ jar {
     archiveFileName = "litematica-materialshare-paper-${version}+1.19.4.jar"
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+// The packet bytes test of the mod (src/test/.../PacketBytesTest.java), copied with the stand-in buffer: the stand-in must
+// give the same bytes as Minecraft's buffer (both compare with src/test/resources/packets_golden.hex)
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+def commonTest = layout.buildDirectory.dir('commonTest')
+tasks.register('copyCommonTest', Sync) {
+    from('../src/test/java') {
+        include 'dev/materialshare/common/PacketBytesTest.java'
+    }
+    into commonTest
+    filter { line -> line.replace('net.minecraft.network.PacketByteBuf', 'dev.materialshare.paper.mc.PacketByteBuf')
+            .replace('import io.netty.buffer.Unpooled;', '')
+            .replace('new PacketByteBuf(Unpooled.buffer())', 'new PacketByteBuf()') }
+}
+tasks.named('compileTestJava') { dependsOn 'copyCommonTest' }
+sourceSets {
+    test {
+        java {
+            srcDirs = [commonTest]
+        }
+        resources {
+            srcDirs = ['../src/test/resources']
+        }
+    }
+}
+test {
+    useJUnitPlatform()
+    workingDir = projectDir
+}

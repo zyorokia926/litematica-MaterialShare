@@ -30,6 +30,19 @@ public class PacketByteBuf {
         return Arrays.copyOf(data, writeIndex);
     }
 
+    public int readerIndex() {
+        return readIndex;
+    }
+
+    /** Copies bytes from {@code index} on into {@code dst}, without moving the read position (as Minecraft's buffer). */
+    public PacketByteBuf getBytes(int index, byte[] dst) {
+        if (index < 0 || index + dst.length > writeIndex) {
+            throw new IndexOutOfBoundsException("getBytes past the end of the packet");
+        }
+        System.arraycopy(data, index, dst, 0, dst.length);
+        return this;
+    }
+
     public int readableBytes() {
         return writeIndex - readIndex;
     }
