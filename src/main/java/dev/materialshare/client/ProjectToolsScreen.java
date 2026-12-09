@@ -40,6 +40,8 @@ class ProjectToolsScreen extends GridScreen {
 
         List<Cell> assign = new ArrayList<>();
         assign.add(Cell.when(has, Lang.t("act.bulk"), Lang.t("act.bulk.tip"), () -> openGui(new BulkScreen(materialList, me, null, 0)), need));
+        assign.add(Cell.when(has, Lang.t("act.tasks", has ? ClientProjectCache.tasks(p.name()).size() : 0), Lang.t("act.tasks.tip"),
+                () -> openGui(new TaskScreen(me, p.name(), 0, "")), need));
         assign.add(Cell.when(has && p.items().values().stream().anyMatch(e -> !e.claims().isEmpty()), Lang.t("act.reset"),
                 Lang.t("act.reset.tip"), () -> confirmReset(p), has ? Lang.t("act.reset.none") : need));
         assign.add(Cell.when(has && p.items().values().stream().anyMatch(e -> !e.claims().isEmpty()), Lang.t("act.resetplayer"),

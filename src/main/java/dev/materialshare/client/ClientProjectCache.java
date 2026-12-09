@@ -91,6 +91,22 @@ public final class ClientProjectCache {
         return NAMES.getOrDefault(uuid, uuid.toString().substring(0, 8));
     }
 
+    /** The work plan of each project (cards of what to craft, smelt, cut and find). */
+    private static final Map<String, java.util.List<dev.materialshare.common.Task>> TASKS = new LinkedHashMap<>();
+
+    static void setTasks(dev.materialshare.common.Packets.TaskList list) {
+        if (list.cards().isEmpty()) {
+            TASKS.remove(list.project());
+        } else {
+            TASKS.put(list.project(), java.util.List.copyOf(list.cards()));
+        }
+        version++;
+    }
+
+    public static java.util.List<dev.materialshare.common.Task> tasks(String project) {
+        return TASKS.getOrDefault(project, java.util.List.of());
+    }
+
     static void setZones(dev.materialshare.common.Packets.ZoneList list) {
         if (list.zones().isEmpty()) {
             ZONES.remove(list.project());
@@ -141,6 +157,7 @@ public final class ClientProjectCache {
         ACTIVITY.clear();
         REMOVED.clear();
         ZONES.clear();
+        TASKS.clear();
         projects.forEach(p -> PROJECTS.put(p.name(), p));
         version++;
         dropStaleSelection();
@@ -290,6 +307,7 @@ public final class ClientProjectCache {
     static void remove(String name) {
         PROJECTS.remove(name);
         ZONES.remove(name);
+        TASKS.remove(name);
         SURPLUS.remove(name);
         STORAGE.remove(name);
         ACTIVITY.remove(name);
@@ -316,6 +334,7 @@ public final class ClientProjectCache {
         ACTIVITY_ASKED.clear();
         REMOVED.clear();
         ZONES.clear();
+        TASKS.clear();
         CHOSEN_ZONE.clear();
         ender = Map.of();
         selected = null;

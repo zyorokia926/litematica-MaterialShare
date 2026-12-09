@@ -120,6 +120,20 @@ public final class McClientCompat {
         return client.options.debugEnabled;
     }
 
+    /** The furnace recipes (only the plain furnace: the blast furnace and the smoker make the same things). */
+    public static java.util.List<? extends net.minecraft.recipe.Recipe<?>> smeltingRecipes(net.minecraft.recipe.RecipeManager manager) {
+        return manager.listAllOfType(net.minecraft.recipe.RecipeType.SMELTING);
+    }
+
+    public static java.util.List<? extends net.minecraft.recipe.Recipe<?>> stonecuttingRecipes(net.minecraft.recipe.RecipeManager manager) {
+        return manager.listAllOfType(net.minecraft.recipe.RecipeType.STONECUTTING);
+    }
+
+    /** What any recipe makes. */
+    public static ItemStack anyRecipeOutput(net.minecraft.recipe.Recipe<?> recipe, MinecraftClient client) {
+        return recipe.getOutput(client.world.getRegistryManager());
+    }
+
     public static java.util.List<CraftingRecipe> craftingRecipes(net.minecraft.recipe.RecipeManager manager) {
         return manager.listAllOfType(net.minecraft.recipe.RecipeType.CRAFTING);
     }

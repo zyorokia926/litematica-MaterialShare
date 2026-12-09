@@ -46,6 +46,8 @@ public final class Configs {
                 "Shows the items you still have to collect in a box on the game screen (drag it into place with the button above the list).", "Show the HUD");
         public static final ConfigInteger HUD_LINES = new ConfigInteger("materialshareHudLines", 6, 1, 20,
                 "How many items the on-screen list shows at most.");
+        public static final ConfigBoolean SHOW_TASKS_HUD = new ConfigBoolean("materialshareShowTasksHud", true,
+                "Also shows the cards of the work plan that are yours and not done yet in the HUD.", "Show my work cards in the HUD");
         public static final ConfigBoolean SHOW_STORAGE = new ConfigBoolean("materialshareShowStorage", true,
                 "Draws the storage boxes of the selected schematic in the world, each in its own colour.",
                 "Show the storage boxes in the world");
@@ -66,7 +68,7 @@ public final class Configs {
                 "Amount changed per wheel step with Shift held (64 = one stack).");
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(SHOW_OVERLAY, SHOW_FACES,
-                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_STORAGE, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
+                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_TASKS_HUD, SHOW_STORAGE, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
                 WHEEL_STEP_SHIFT);
 
         private Generic() {

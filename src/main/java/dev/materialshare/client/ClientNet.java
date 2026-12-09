@@ -145,6 +145,10 @@ public final class ClientNet implements ClientModInitializer {
             client.execute(() -> Pickup.onFound(found));
         });
 
+        dev.materialshare.McClientNet.receive(Packets.TASKS, (client, handler, buf, sender) -> {
+            Packets.TaskList list = Packets.readTasks(buf);
+            client.execute(() -> ClientProjectCache.setTasks(list));
+        });
         dev.materialshare.McClientNet.receive(Packets.ZONES, (client, handler, buf, sender) -> {
             Packets.ZoneList list = Packets.readZones(buf);
             client.execute(() -> ClientProjectCache.setZones(list));
@@ -457,6 +461,28 @@ public final class ClientNet implements ClientModInitializer {
         PacketByteBuf buf = PacketByteBufs.create();
         Packets.writeImport(buf, project, counts);
         dev.materialshare.McClientNet.send(Packets.TAKE, buf);
+    }
+
+    /** A new work plan, in parts that fit the packet limit. */
+    static void sendTasks(String project, java.util.List<dev.materialshare.common.Task> cards) {
+        for (Packets.TaskPart part : Packets.taskParts(project, cards)) {
+            PacketByteBuf buf = PacketByteBufs.create();
+            Packets.writeTaskPart(buf, part);
+            dev.materialshare.McClientNet.send(Packets.TASKS_SET, buf);
+        }
+    }
+
+    /** Gives a card to a player (null: to nobody). */
+    static void sendTaskAssign(String project, String key, java.util.UUID who) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        Packets.writeTaskEdit(buf, new Packets.TaskEdit(project, key, Packets.TASK_ASSIGN, who, null));
+        dev.materialshare.McClientNet.send(Packets.TASK_EDIT, buf);
+    }
+
+    static void sendTaskState(String project, String key, dev.materialshare.common.Task.State state) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        Packets.writeTaskEdit(buf, new Packets.TaskEdit(project, key, Packets.TASK_STATE, null, state));
+        dev.materialshare.McClientNet.send(Packets.TASK_EDIT, buf);
     }
 
     static void sendZoneAdd(String project, dev.materialshare.common.Zone zone) {

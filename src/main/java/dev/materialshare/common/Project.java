@@ -46,6 +46,8 @@ public final class Project {
     private boolean archived;
     private final Storage storage = new Storage();
     private final java.util.List<Zone> zones = new java.util.ArrayList<>();
+    /** The work plan: what to craft, smelt, cut and find, and who does it. */
+    private final Tasks tasks = new Tasks();
     /** When each player last did something in this project (milliseconds); for the "not moving" hint. */
     private final Map<UUID, Long> activity = new LinkedHashMap<>();
 
@@ -184,6 +186,10 @@ public final class Project {
 
     public Storage storage() {
         return storage;
+    }
+
+    public Tasks tasks() {
+        return tasks;
     }
 
     public java.util.List<Zone> zones() {
@@ -330,6 +336,7 @@ public final class Project {
             history.events().forEach(copy.history::add);
             surplus.forEach((id, m) -> copy.surplus.put(id, new LinkedHashMap<>(m)));
             copy.activity.putAll(activity);
+            copy.tasks.load(tasks.cards());
         }
         copy.storage.areas().addAll(storage.areas());
         if (everything) {

@@ -34,6 +34,7 @@
 | 行を絞り込む | 自分の担当、担当なしなど | [↓](#f-ja-filter) |
 | 分担を決める | 人ごとの目標の数を決める | [↓](#f-ja-split) |
 | 一括で割り当てる | 担当のいない素材をまとめて振り分ける | [↓](#f-ja-bulk) |
+| 素材集めの作業(段取り表) | 何を作る・焼く・切る・採るかを、カードにして分担する | [↓](#f-ja-tasks) |
 | ツールの画面 | 4つのタブにまとまった機能の一覧 | [↓](#f-ja-tools) |
 | 足りない素材 | まだ集まっていない素材、担当のいないもの | [↓](#f-ja-missing) |
 | 自分の合計 | 自分の担当を素材ごとに合計 | [↓](#f-ja-totals) |
@@ -164,6 +165,22 @@
 >
 > </details>
 
+<a id="f-ja-tasks"></a>
+
+### 素材集めの作業(段取り表)
+
+> <details>
+> <summary><b>何を作る・焼く・切る・採るかを、カードにして分担する</b></summary>
+>
+>
+> - ツールの【担当】タブの「作業」は、足りない素材から逆に計算して、「何を、どこで、いくつ作るか」の作業カードを作ります。足りない数は、必要な数から、集めた数と、保管場所にある数(納品した分を除く)を引いたものです。
+> - カードは4種類で、作業の順に並びます: 採る(元の材料を集める)、焼く(かまど。燃料の石炭の数も出ます。石炭1個で8個焼けます)、切る(石切台)、作る(作業台)。カードには、できる物と数、材料、担当、状態(まだ・作業中・済み)が出ます。
+> - [作業を作り直す]を押すと、今の足りない数で計算し直します。同じ物のカードは、担当と状態をそのまま引き継ぎ、数だけ新しくなります(素材の数が変わっても、勝手には変わりません)。保管場所にある、設計図に無い物(石など)は、材料として先に使う計算になります。
+> - [自分がやる]で自分の担当、[外れる]で担当なし、[人を選ぶ]でほかの人を担当にします。[作業中にする]→[済みにする]で状態を進め、[まだに戻す]で戻せます。[自分の作業だけ: オフ]を押すと、自分のカードだけになります。カードはサーバーに保存され、全員に同じものが見えます(1つの設計図に300枚まで)。
+> - HUD には、自分が担当で済んでいないカードが3枚まで出ます(設定の「Show my work cards in the HUD」で消せます)。
+>
+> </details>
+
 <a id="f-ja-tools"></a>
 
 ### ツールの画面
@@ -175,7 +192,7 @@
 > <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/tools1.png" width="640" alt="ツールの画面 (tools1)">
 >
 > - マテリアルリストの「ツール」には、機能が4つのタブに分かれて入っています。
-> - 【担当】一括割り当て、担当のリセット、持ち物から担当にする、持ち物の取り込み、納品、素材の設定。
+> - 【担当】一括割り当て、作業(段取り表)、担当のリセット、持ち物から担当にする、持ち物の取り込み、納品、素材の設定。
 > - 【表示】自分の合計、足りない素材、統計、履歴、最近の動き、余り、保管場所、ゾーン、3D プレビュー、原材料、自分の担当一覧、使い方。
 > - 【コピー】進み具合を文章でコピー、Discord 用にコピー、足りない素材を「手伝って」の形でコピー、Discord 用(全部、分けて)、CSV に書き出す、設計図のバックアップ。CSV は、ゲームのフォルダの materialshare/exports に、バックアップは materialshare/backups に、日付つきの名前で保存され、場所がチャットに出ます。
 > - 【管理】メモ、設計図から更新、複製、名前の変更、アーカイブ、ゴミ箱、別名で共有、設定。
@@ -345,7 +362,7 @@
 > <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/hudplace.png" width="640" alt="設定とホットキー (hudplace)">
 >
 > - 設定は、Litematica のメインメニューの「MaterialShare 設定」、設計図の画面の[設定]、Mod Menu から開けます。
-> - 担当の列や顔の表示、ツールチップ、完了や割り当ての通知、ホイールの増減量、納品の段階を使うか、HUD(残り表示)とその位置、保管場所の表示、エンダーチェストも数えるか、などを変えられます。
+> - 担当の列や顔の表示、ツールチップ、完了や割り当ての通知、ホイールの増減量、納品の段階を使うか、HUD(残り表示)とその位置、HUD に作業カードを出すか、保管場所の表示、エンダーチェストも数えるか、などを変えられます。
 > - 画面のアニメーション(画面が移り変わるときの光の線、ボタンの光、押したときの波、数字が変わるときの動き、確認画面が開いて畳まれる動き、完成の知らせの紙吹雪)は、「Animate the screens」で止められます(見た目だけで、遊びには関係しません)。キーボードでも操作できます: Tab / Shift+Tab でボタンや入力欄を順に選び、矢印キーで隣のボタンへ、Enter か Space で押します。
 > - 「ホットキー」のタブでは、設定画面、設計図画面、原材料、担当列の切り替え、残り表示の切り替え、持っているアイテムを担当にする、元に戻す、絞り込みの切り替え、保管場所の角A・B、角の印を消す、使い方、のキーを決められます。
 >
@@ -444,6 +461,7 @@
 > | 保管場所の角Bに印をつける | 見ているブロックを、保管場所の反対側の角にします。 |
 > | 使い方を開く | 使い方の画面を、いつでも開きます。 |
 > | 保管場所の角の印を消す | 角AとBの印を消します(間違えて印をつけたときに使います)。 |
+> | 作業カードを HUD に出す | 自分が担当で、済んでいない作業カードも、HUD に出します。 |
 >
 > </details>
 <!-- FEATURES-JA:END -->
@@ -581,6 +599,7 @@ This add-on puts **who takes an item and how much they have collected** right in
 | Filtering rows | Mine, nobody, unfinished and more | [↓](#f-en-filter) |
 | Splitting an item | Giving each person a target amount | [↓](#f-en-split) |
 | Bulk assignment | Handing out everything nobody takes yet | [↓](#f-en-bulk) |
+| Work plan | Share out what to craft, smelt, cut and find, as cards | [↓](#f-en-tasks) |
 | The tools screen | Everything else, sorted into four tabs | [↓](#f-en-tools) |
 | Missing items | What is not collected yet, and what nobody takes | [↓](#f-en-missing) |
 | My totals | Everything you still have to collect, added up | [↓](#f-en-totals) |
@@ -711,6 +730,22 @@ Press an entry to open its explanation and pictures.
 >
 > </details>
 
+<a id="f-en-tasks"></a>
+
+### Work plan
+
+> <details>
+> <summary><b>Share out what to craft, smelt, cut and find, as cards</b></summary>
+>
+>
+> - "Work plan" in the [Assign] tab of the tools works back from the missing items and makes work cards: what to make, where, and how many. Missing means the needed amount less what was collected and less what lies in the storage (beyond what was handed in).
+> - There are four kinds, in the order of the work: Find (raw materials), Smelt (furnace; the coal needed is shown too, one coal smelts 8), Cut (stonecutter) and Craft (crafting table). A card shows what it makes and how many, the ingredients, who does it and its state (to do, doing, done).
+> - [Make the plan again] works the cards out again from what is missing now. Cards for the same thing keep their player and state; only the amounts change (nothing changes by itself when counts change). Things in the storage that the schematic does not need (stone, for example) are used up as ingredients first.
+> - [I'll do it] makes a card yours, [Drop] gives it back, [Choose...] gives it to someone else. [Start] and [Done] move it on, [Back to to do] moves it back. [Only mine: off] switches to your own cards. The cards are kept on the server and everybody sees the same (up to 300 per schematic).
+> - The HUD shows up to three of your cards that are not done (turn this off with "Show my work cards in the HUD" in the settings).
+>
+> </details>
+
 <a id="f-en-tools"></a>
 
 ### The tools screen
@@ -722,7 +757,7 @@ Press an entry to open its explanation and pictures.
 > <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/tools1.png" width="640" alt="The tools screen (tools1)">
 >
 > - "Tools" in the material list holds the features in four tabs.
-> - [Assign] bulk assign, resets, take what I carry, import carried, hand in, item settings.
+> - [Assign] bulk assign, work plan, resets, take what I carry, import carried, hand in, item settings.
 > - [View] my totals, missing items, stats, history, recent activity, spare items, storage boxes, zones, 3D preview, raw materials, my assignments, how to use.
 > - [Copy] copy the progress as text, copy for Discord, copy the unassigned items as a call for help, for Discord (all, in parts), save as CSV, back up the schematic. The CSV goes to materialshare/exports in the game folder and the backup to materialshare/backups, named with the date; the chat says where.
 > - [Manage] note, update from schematic, duplicate, rename, archive, trash, share as..., settings.
@@ -892,7 +927,7 @@ Press an entry to open its explanation and pictures.
 > <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/hudplace.png" width="640" alt="Settings and hotkeys (hudplace)">
 >
 > - The settings open from "MaterialShare settings" in Litematica's main menu, from [Settings] on the schematic screen, and from Mod Menu.
-> - You can change the assignment column and faces, tooltips, completion and assignment notices, the wheel steps, whether the hand-in step is used, the HUD (remaining items) and its place, the storage boxes in the world, whether your ender chest is counted, and more.
+> - You can change the assignment column and faces, tooltips, completion and assignment notices, the wheel steps, whether the hand-in step is used, the HUD (remaining items) and its place, whether your work cards show in the HUD, the storage boxes in the world, whether your ender chest is counted, and more.
 > - The animations of the screens (the line of light when one screen gives way to another, the glow of the buttons, the wave of a click, the rolling numbers, the questions that unfold and fold away, the paper of a finished project) can be stopped with "Animate the screens" (only looks, they never touch the game). The screens also work with the keyboard: Tab / Shift+Tab go through the buttons and text boxes, the arrow keys move to the next button, Enter or Space presses it.
 > - The "Hotkeys" tab sets keys for the settings screen, the schematic screen, raw materials, toggling the column, toggling the corner list, taking the item you hold, undo, cycling the filter, storage corners A and B, clearing the corner marks, and this guide.
 >
@@ -991,6 +1026,7 @@ Press an entry to open its explanation and pictures.
 > | Mark storage corner B | Marks the opposite corner of a storage box at the block you look at. |
 > | Open the how-to | Opens the how-to screen at any time. |
 > | Clear the storage corner marks | Takes away the marks of corners A and B (for a corner marked by mistake). |
+> | Show my work cards in the HUD | Also shows the cards of the work plan that are yours and not done yet in the HUD. |
 >
 > </details>
 <!-- FEATURES-EN:END -->

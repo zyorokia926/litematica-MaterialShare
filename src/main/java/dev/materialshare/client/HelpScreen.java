@@ -33,6 +33,7 @@ public class HelpScreen extends NeoScreen implements NoWheelClick {
             new Page("filter", List.of("list")),
             new Page("split", List.of("split")),
             new Page("bulk", List.of("bulk")),
+            new Page("tasks", List.of()),
             new Page("tools", List.of("tools0", "tools1")),
             new Page("missing", List.of("missing")),
             new Page("totals", List.of("totals")),
@@ -53,7 +54,7 @@ public class HelpScreen extends NeoScreen implements NoWheelClick {
      * {@link dev.materialshare.common.ProtocolCheck#PROTOCOL_VERSION}; a test fails until the pages were reviewed
      * (and new pages or pictures added) and this number is raised to match.
      */
-    static final int REVIEWED_PROTOCOL = 20;
+    static final int REVIEWED_PROTOCOL = 21;
 
     private static final int NAV_Y = 28;
     private static final int TOP = 54;

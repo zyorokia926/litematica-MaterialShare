@@ -79,6 +79,16 @@ public final class Packets {
     public static final Identifier WEB_REQUEST = id("web_request");
     /** int status (WEB_*), int port, String bind address, String key. */
     public static final Identifier WEB_LINK = id("web_link");
+    /** project, boolean first part, boolean last part, cards: a new work plan, sent in parts (TASKS_CHUNK cards each). */
+    public static final Identifier TASKS_SET = id("tasks_set");
+    /** project, card key, int what (TASK_ASSIGN + optional player, or TASK_STATE + state). */
+    public static final Identifier TASK_EDIT = id("task_edit");
+    /** Server to everybody: project + all its cards (with player and state). */
+    public static final Identifier TASKS = id("tasks");
+    public static final int TASK_ASSIGN = 0;
+    public static final int TASK_STATE = 1;
+    /** Cards per TASKS_SET packet: even nine long ingredient names each stay far below the 32767-byte client limit. */
+    public static final int TASKS_CHUNK = 40;
     public static final int WEB_OK = 0;
     public static final int WEB_OFF = 1;
     public static final int WEB_FULL = 2;
@@ -633,5 +643,129 @@ public final class Packets {
             last.put(buf.readUuid(), buf.readLong());
         }
         return new ActivityData(name, last);
+    }
+
+    /** One card; {@code full} adds the player and the state (what the server sends). */
+    public static void writeTask(PacketByteBuf buf, Task task, boolean full) {
+        buf.writeVarInt(task.kind().ordinal());
+        buf.writeString(task.output(), MAX_STRING);
+        buf.writeVarInt(task.count());
+        buf.writeVarInt(task.ingredients().size());
+        task.ingredients().forEach((id, n) -> {
+            buf.writeString(id, MAX_STRING);
+            buf.writeVarInt(n);
+        });
+        if (full) {
+            buf.writeBoolean(task.assignee() != null);
+            if (task.assignee() != null) {
+                buf.writeUuid(task.assignee());
+            }
+            buf.writeVarInt(task.state().ordinal());
+        }
+    }
+
+    public static Task readTask(PacketByteBuf buf, boolean full) {
+        Task.Kind kind = Task.Kind.of(buf.readVarInt());
+        String output = buf.readString(MAX_STRING);
+        int count = buf.readVarInt();
+        int n = buf.readVarInt();
+        if (n < 0 || n > Task.MAX_INGREDIENTS) {
+            throw new IllegalArgumentException("too many ingredients: " + n);
+        }
+        Map<String, Integer> ingredients = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            ingredients.put(buf.readString(MAX_STRING), buf.readVarInt());
+        }
+        UUID who = null;
+        Task.State state = Task.State.TODO;
+        if (full) {
+            who = buf.readBoolean() ? buf.readUuid() : null;
+            state = Task.State.of(buf.readVarInt());
+        }
+        return Task.of(kind, output, count, ingredients, who, state);
+    }
+
+    public record TaskPart(String project, boolean first, boolean last, java.util.List<Task> cards) {
+    }
+
+    public static void writeTaskPart(PacketByteBuf buf, TaskPart part) {
+        buf.writeString(part.project(), MAX_STRING);
+        buf.writeBoolean(part.first());
+        buf.writeBoolean(part.last());
+        buf.writeVarInt(part.cards().size());
+        part.cards().forEach(t -> writeTask(buf, t, false));
+    }
+
+    public static TaskPart readTaskPart(PacketByteBuf buf) {
+        String project = buf.readString(MAX_STRING);
+        boolean first = buf.readBoolean();
+        boolean last = buf.readBoolean();
+        int n = buf.readVarInt();
+        if (n < 0 || n > TASKS_CHUNK) {
+            throw new IllegalArgumentException("too many cards: " + n);
+        }
+        java.util.List<Task> cards = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            cards.add(readTask(buf, false));
+        }
+        return new TaskPart(project, first, last, cards);
+    }
+
+    /** Splits a plan into the parts of TASKS_SET (always at least one part, so an empty plan clears the cards). */
+    public static java.util.List<TaskPart> taskParts(String project, java.util.List<Task> cards) {
+        java.util.List<Task> list = cards.subList(0, Math.min(cards.size(), Tasks.MAX));
+        java.util.List<TaskPart> parts = new java.util.ArrayList<>();
+        for (int from = 0; from < list.size() || from == 0; from += TASKS_CHUNK) {
+            int to = Math.min(list.size(), from + TASKS_CHUNK);
+            parts.add(new TaskPart(project, from == 0, to >= list.size(), new java.util.ArrayList<>(list.subList(Math.min(from, to), to))));
+        }
+        return parts;
+    }
+
+    public record TaskEdit(String project, String key, int what, UUID player, Task.State state) {
+    }
+
+    public static void writeTaskEdit(PacketByteBuf buf, TaskEdit edit) {
+        buf.writeString(edit.project(), MAX_STRING);
+        buf.writeString(edit.key(), MAX_STRING);
+        buf.writeVarInt(edit.what());
+        if (edit.what() == TASK_ASSIGN) {
+            buf.writeBoolean(edit.player() != null);
+            if (edit.player() != null) {
+                buf.writeUuid(edit.player());
+            }
+        } else {
+            buf.writeVarInt(edit.state().ordinal());
+        }
+    }
+
+    public static TaskEdit readTaskEdit(PacketByteBuf buf) {
+        String project = buf.readString(MAX_STRING);
+        String key = buf.readString(MAX_STRING);
+        int what = buf.readVarInt();
+        if (what == TASK_ASSIGN) {
+            UUID who = buf.readBoolean() ? buf.readUuid() : null;
+            return new TaskEdit(project, key, what, who, null);
+        }
+        return new TaskEdit(project, key, TASK_STATE, null, Task.State.of(buf.readVarInt()));
+    }
+
+    public record TaskList(String project, java.util.List<Task> cards) {
+    }
+
+    public static void writeTasks(PacketByteBuf buf, Project project) {
+        buf.writeString(project.name(), MAX_STRING);
+        buf.writeVarInt(project.tasks().cards().size());
+        project.tasks().cards().forEach(t -> writeTask(buf, t, true));
+    }
+
+    public static TaskList readTasks(PacketByteBuf buf) {
+        String name = buf.readString(MAX_STRING);
+        int n = Math.min(buf.readVarInt(), Tasks.MAX);
+        java.util.List<Task> cards = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            cards.add(readTask(buf, true));
+        }
+        return new TaskList(name, cards);
     }
 }

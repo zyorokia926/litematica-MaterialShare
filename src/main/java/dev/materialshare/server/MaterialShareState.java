@@ -156,6 +156,27 @@ public class MaterialShareState extends PersistentState {
             zones.add(c);
         }
         p.put("zones", zones);
+        NbtList tasks = new NbtList();
+        for (dev.materialshare.common.Task t : project.tasks().cards()) {
+            NbtCompound c = new NbtCompound();
+            c.putString("kind", t.kind().name());
+            c.putString("out", t.output());
+            c.putInt("n", t.count());
+            NbtList parts = new NbtList();
+            t.ingredients().forEach((id, n) -> {
+                NbtCompound i = new NbtCompound();
+                i.putString("id", id);
+                i.putInt("n", n);
+                parts.add(i);
+            });
+            c.put("items", parts);
+            if (t.assignee() != null) {
+                c.putUuid("player", t.assignee());
+            }
+            c.putString("state", t.state().name());
+            tasks.add(c);
+        }
+        p.put("tasks", tasks);
         p.put("items", itemsToNbt(project.items()));
         p.put("removed", itemsToNbt(project.removed()));
         return p;
@@ -229,6 +250,26 @@ public class MaterialShareState extends PersistentState {
             }
             project.putZone(dev.materialshare.common.Zone.of(zc.getString("name"), zc.getInt("from"), zc.getInt("to"), counts));
         }
+        java.util.List<dev.materialshare.common.Task> tasks = new java.util.ArrayList<>();
+        for (NbtElement te : p.getList("tasks", NbtElement.COMPOUND_TYPE)) {
+            NbtCompound tc = (NbtCompound) te;
+            Map<String, Integer> parts = new LinkedHashMap<>();
+            for (NbtElement ie : tc.getList("items", NbtElement.COMPOUND_TYPE)) {
+                NbtCompound ic = (NbtCompound) ie;
+                parts.put(ic.getString("id"), ic.getInt("n"));
+            }
+            dev.materialshare.common.Task.Kind kind;
+            dev.materialshare.common.Task.State taskState;
+            try {
+                kind = dev.materialshare.common.Task.Kind.valueOf(tc.getString("kind"));
+                taskState = dev.materialshare.common.Task.State.valueOf(tc.getString("state"));
+            } catch (IllegalArgumentException unknown) {
+                continue;
+            }
+            tasks.add(dev.materialshare.common.Task.of(kind, tc.getString("out"), tc.getInt("n"), parts,
+                    tc.containsUuid("player") ? tc.getUuid("player") : null, taskState));
+        }
+        project.tasks().load(tasks);
         itemsFromNbt(p.getList("items", NbtElement.COMPOUND_TYPE), project.items());
         itemsFromNbt(p.getList("removed", NbtElement.COMPOUND_TYPE), project.removed());
     }

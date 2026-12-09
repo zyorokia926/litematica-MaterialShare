@@ -41,6 +41,7 @@ public final class ServerNet {
         EnderTracker.register();
         WebServer.register();
         registerStorage();
+        registerTasks();
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             PENDING_SYNC.remove(handler.getPlayer());
@@ -49,6 +50,7 @@ public final class ServerNet {
             LAST_FEED.remove(handler.getPlayer().getUuid());
             LAST_FIND.remove(handler.getPlayer().getUuid());
             LAST_WEB.remove(handler.getPlayer().getUuid());
+            PENDING_TASKS.remove(handler.getPlayer().getUuid());
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -549,6 +551,11 @@ public final class ServerNet {
                 Packets.writeZones(zones, project);
                 send(player, Packets.ZONES, zones);
             }
+            if (!project.tasks().isEmpty()) {
+                PacketByteBuf tasks = new PacketByteBuf(Unpooled.buffer());
+                Packets.writeTasks(tasks, project);
+                send(player, Packets.TASKS, tasks);
+            }
         }
     }
 
@@ -687,6 +694,66 @@ public final class ServerNet {
                 });
             });
         });
+    }
+
+    /** The parts of a new work plan a player is sending (the plan is put in place when the last part arrives). */
+    private record PendingTasks(String project, java.util.List<dev.materialshare.common.Task> cards) {
+    }
+
+    private static final Map<UUID, PendingTasks> PENDING_TASKS = new HashMap<>();
+
+    private static void registerTasks() {
+        dev.materialshare.McNet.receive(Packets.TASKS_SET, (server, player, handler, buf, sender) -> {
+            Packets.TaskPart part = Packets.readTaskPart(buf);
+            server.execute(() -> {
+                UUID who = player.getUuid();
+                PendingTasks pending = PENDING_TASKS.get(who);
+                if (part.first() || pending == null || !pending.project().equals(part.project())) {
+                    if (!part.first()) {
+                        PENDING_TASKS.remove(who);
+                        return; // a part without its beginning
+                    }
+                    pending = new PendingTasks(part.project(), new java.util.ArrayList<>());
+                    PENDING_TASKS.put(who, pending);
+                }
+                for (dev.materialshare.common.Task t : part.cards()) {
+                    if (pending.cards().size() < dev.materialshare.common.Tasks.MAX) {
+                        pending.cards().add(t);
+                    }
+                }
+                if (!part.last()) {
+                    return;
+                }
+                PENDING_TASKS.remove(who);
+                MaterialShareState state = MaterialShareState.get(server);
+                PendingTasks done = pending;
+                state.registry().get(done.project()).ifPresent(project -> {
+                    project.tasks().replace(done.cards());
+                    project.touch(who, System.currentTimeMillis());
+                    state.markDirty();
+                    broadcastTasks(server, project);
+                });
+            });
+        });
+        dev.materialshare.McNet.receive(Packets.TASK_EDIT, (server, player, handler, buf, sender) -> {
+            Packets.TaskEdit edit = Packets.readTaskEdit(buf);
+            server.execute(() -> {
+                MaterialShareState state = MaterialShareState.get(server);
+                state.registry().get(edit.project()).ifPresent(project -> {
+                    boolean changed = edit.what() == Packets.TASK_ASSIGN ? project.tasks().assign(edit.key(), edit.player())
+                            : project.tasks().setState(edit.key(), edit.state());
+                    if (changed) {
+                        project.touch(player.getUuid(), System.currentTimeMillis());
+                        state.markDirty();
+                        broadcastTasks(server, project);
+                    }
+                });
+            });
+        });
+    }
+
+    static void broadcastTasks(MinecraftServer server, Project project) {
+        broadcast(server, Packets.TASKS, out -> Packets.writeTasks(out, project));
     }
 
     static void broadcastZones(MinecraftServer server, Project project) {
@@ -918,6 +985,9 @@ public final class ServerNet {
                     if (!project.zones().isEmpty()) {
                         broadcastZones(server, project);
                     }
+                    if (!project.tasks().isEmpty()) {
+                        broadcastTasks(server, project);
+                    }
                 });
             });
         });
@@ -939,6 +1009,9 @@ public final class ServerNet {
                     broadcastProject(server, project);
                     if (!project.zones().isEmpty()) {
                         broadcastZones(server, project);
+                    }
+                    if (!project.tasks().isEmpty()) {
+                        broadcastTasks(server, project);
                     }
                 });
             });

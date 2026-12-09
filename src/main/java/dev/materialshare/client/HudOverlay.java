@@ -60,6 +60,24 @@ public final class HudOverlay {
         return lines;
     }
 
+    /** Work cards shown under the items at most. */
+    private static final int TASK_LINES = 3;
+
+    /** Your own work cards that are not done yet: "[Smelt] Stone ×64 doing", the ones being done first. */
+    static List<Line> taskLines(String project, UUID self, int max) {
+        dev.materialshare.common.Tasks mine = new dev.materialshare.common.Tasks();
+        mine.load(ClientProjectCache.tasks(project));
+        List<dev.materialshare.common.Task> open = new ArrayList<>(mine.openFor(self));
+        open.sort(Comparator.comparingInt(t -> t.state() == dev.materialshare.common.Task.State.DOING ? 0 : 1));
+        List<Line> lines = new ArrayList<>();
+        for (int i = 0; i < Math.min(max, open.size()); i++) {
+            dev.materialshare.common.Task t = open.get(i);
+            lines.add(new Line(t.output(), "§d[" + TaskScreen.kindText(t.kind()) + "]§r " + UiText.itemName(t.output()) + " ×" + t.count()
+                    + "  §7" + TaskScreen.stateText(t.state()), false));
+        }
+        return lines;
+    }
+
     /** What the box shows and how big it is. */
     record Layout(String title, List<Line> lines, int width, int height, int percent) {
     }
@@ -85,6 +103,9 @@ public final class HudOverlay {
             return null;
         }
         List<Line> lines = lines(project.get(), self, Configs.Generic.HUD_LINES.getIntegerValue());
+        if (Configs.Generic.SHOW_TASKS_HUD.getBooleanValue()) {
+            lines.addAll(taskLines(project.get().name(), self, TASK_LINES));
+        }
         var zone = ClientProjectCache.chosenZone(project.get().name());
         int percent = zone.isPresent() ? zone.get().percent(project.get()) : project.get().totalRequired() == 0 ? 0
                 : (int) (100L * project.get().totalCollected() / project.get().totalRequired());
