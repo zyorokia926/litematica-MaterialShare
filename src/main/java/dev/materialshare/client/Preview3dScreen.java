@@ -78,9 +78,13 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
     // ---- the replay ----
     private static final long HOUR = 3_600_000L;
     /** How much time passes per second of playing. */
-    private static final long[] SPEEDS = {HOUR, 6 * HOUR, 24 * HOUR, 7 * 24 * HOUR};
+    /** 0 = the whole record in {@link #WHOLE_SECONDS} seconds. */
+    private static final long[] SPEEDS = {0, HOUR, 6 * HOUR, 24 * HOUR, 7 * 24 * HOUR};
+    private static final float WHOLE_SECONDS = 10.0F;
     private static final long LOOK_EVERY_MS = 250;
-    static int speed = 1;
+    static int speed = 0;
+    /** Stays at 'now' (the end) while new things come in. */
+    private boolean follow = true;
     private long replayTime;
     private long replayShown = -1;
     private long lookReplay = Long.MIN_VALUE;
@@ -167,9 +171,10 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
                     replayTime = range[0];
                 }
                 playing = !playing;
+                follow = false;
                 relayout = true;
             });
-            String[] speedKeys = {"preview3d.replay.speed.hour", "preview3d.replay.speed.6hours", "preview3d.replay.speed.day",
+            String[] speedKeys = {"preview3d.replay.speed.whole", "preview3d.replay.speed.hour", "preview3d.replay.speed.6hours", "preview3d.replay.speed.day",
                 "preview3d.replay.speed.week"};
             int speedW = 0;
             for (String k : speedKeys) {
@@ -400,7 +405,12 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
     private long[] replayRange() {
         long end = System.currentTimeMillis();
         var points = ClientProjectCache.timeline(project);
-        long start = points == null || points.isEmpty() ? end - HOUR : Math.min(end - 60_000L, points.get(0).time());
+        if (points == null || points.isEmpty()) {
+            return new long[] {end - HOUR, end};
+        }
+        // a little room before the first point, so the start shows the project before anything happened
+        long first = Math.min(end - 1000L, points.get(0).time());
+        long start = first - Math.max(1000L, (end - first) / 40);
         return new long[] {start, end};
     }
 
@@ -411,14 +421,16 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             return;
         }
         long[] range = replayRange();
-        if (replayTime == 0) {
+        if (replayTime == 0 || follow) {
             replayTime = range[1];
         }
         if (playing) {
-            replayTime += (long) (dt * SPEEDS[speed]);
+            long rate = SPEEDS[speed] == 0 ? (long) ((range[1] - range[0]) / WHOLE_SECONDS) : SPEEDS[speed];
+            replayTime += (long) (dt * rate);
             if (replayTime >= range[1]) {
                 replayTime = range[1];
                 playing = false;
+                follow = true;
                 relayout = true;
             }
         }
@@ -445,6 +457,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
         long[] range = replayRange();
         float f = NeoAnim.clamp01((float) ((mx - barX0()) / Math.max(1, barX1() - barX0())));
         replayTime = range[0] + (long) ((range[1] - range[0]) * (double) f);
+        follow = f >= 0.999F;
         if (playing) {
             playing = false;
             relayout = true;

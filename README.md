@@ -316,7 +316,7 @@
 >
 >
 > - [ツール]の「見る」タブの[3D プレビュー]で、左上の[再生]を押すと、プロジェクトの進み具合を時間に沿って見られます。
-> - 下のつまみを動かすと、その時点の様子になります。[再生]で時間が進み、[止める]で止まります。その右のボタン(「×6時間/秒」など)で、1秒で進む時間を変えます。つまみの上の白い印は、変化があった時間です。
+> - 下のつまみを動かすと、その時点の様子になります。[再生]で時間が進み、[止める]で止まります。その右のボタンで速さを変えます(初めは「全体を10秒で」。ほかに「×1時間/秒」など、1秒で進む時間)。開いたときと、最後まで再生したときは、つまみが「今」についていきます。つまみの上の白い印は、変化があった時間です。
 > - ブロックは、置いた分は本来の色、集めたがまだ置いていない分は青緑、まだの分は半透明で見せます(素材ごとの割合)。右には、その時点の「集めた」「置いた」の割合と、人ごとの集めた数の帯が出ます。
 > - サーバーは、集めた数と置いた数(「現場を担当者の色で塗る」で数えたもの)が変わったときだけ、1秒ごとに記録します。1プロジェクト 2 万件までで、1日より前は1時間に1つ、30日より前は1日に1つに間引きます。この機能より前の分は、履歴の「集めた数」から粗く作ります。動画の書き出しはありません(F2 のスクリーンショットや、録画ソフトで撮ってください)。
 >
@@ -932,7 +932,7 @@ Press an entry to open its explanation and pictures.
 >
 >
 > - In [3D preview] on the "View" tab of [Tools], press [Replay] at the top left to watch the progress of the project over time.
-> - Move the knob below the model to see a moment. [Play] moves time on, [Stop] stops it. The button to its right (such as "×6 hours/s") sets how much time passes per second. The white marks above the knob show when something changed.
+> - Move the knob below the model to see a moment. [Play] moves time on, [Stop] stops it. The button to its right sets the speed ("Whole in 10 s" at first, or a time per second such as "×1 hour/s"). When the screen opens and after playing to the end, the knob stays at "now". The white marks above the knob show when something changed.
 > - Blocks show placed pieces in their own colours, collected but not placed ones in teal, and the rest see-through (as shares of each item). On the right you see the collected and placed shares at that time and a bar for what each person had collected.
 > - The server writes down the collected and placed counts (the latter counted by "The site in the colours of the people") once a second, only when they change. Up to 20,000 points per project; older than a day they are thinned to one per hour, older than 30 days to one per day. The time before this feature is filled in roughly from the collected counts in the history. There is no video export (use F2 screenshots or a screen recorder).
 >
