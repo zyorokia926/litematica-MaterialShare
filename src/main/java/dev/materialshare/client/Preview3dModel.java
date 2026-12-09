@@ -53,6 +53,9 @@ final class Preview3dModel {
     static final int MODE_PROGRESS = 1;
     static final int MODE_OWNER = 2;
     static final int MODE_SELECT = 3;
+    /** Replay: the progress at a chosen time (placed, collected, left). */
+    static final int MODE_REPLAY = 4;
+    static final int REPLAY_COLLECTED = 0xFF4FD8C8;
 
     static final int TEX = 0;
     static final int TEX_TRANS = 1;

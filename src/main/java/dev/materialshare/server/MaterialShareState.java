@@ -5,6 +5,7 @@ import dev.materialshare.common.History;
 import dev.materialshare.common.Project;
 import dev.materialshare.common.ProjectRegistry;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.NbtCompound;
@@ -384,5 +385,107 @@ public class MaterialShareState extends PersistentState {
         migrateOldData(server);
         return dev.materialshare.McCompat.persistentState(server.getOverworld().getPersistentStateManager(),
                 MaterialShareState::fromNbt, MaterialShareState::new, KEY);
+    }
+
+    /** The records of progress for the replay, in a file of their own so the projects are saved as fast as before. */
+    public static final class Timelines extends PersistentState {
+        /** At most this many projects keep a record; those that are gone are dropped first. */
+        static final int MAX_PROJECTS = 200;
+        private final Map<String, dev.materialshare.common.Timeline> byProject = new LinkedHashMap<>();
+
+        public dev.materialshare.common.Timeline of(String project) {
+            return byProject.computeIfAbsent(project, k -> new dev.materialshare.common.Timeline());
+        }
+
+        public java.util.Optional<dev.materialshare.common.Timeline> find(String project) {
+            return java.util.Optional.ofNullable(byProject.get(project));
+        }
+
+        /** Drops the records of projects that are gone while there are too many. */
+        public void trim(java.util.function.Predicate<String> exists) {
+            var it = byProject.keySet().iterator();
+            while (byProject.size() > MAX_PROJECTS && it.hasNext()) {
+                if (!exists.test(it.next())) {
+                    it.remove();
+                }
+            }
+        }
+
+        @Override
+        public NbtCompound writeNbt(NbtCompound nbt) {
+            NbtList list = new NbtList();
+            byProject.forEach((name, timeline) -> {
+                if (timeline.isEmpty()) {
+                    return;
+                }
+                List<String> items = new java.util.ArrayList<>();
+                List<UUID> people = new java.util.ArrayList<>();
+                Map<String, Integer> itemIndex = new java.util.HashMap<>();
+                Map<UUID, Integer> personIndex = new java.util.HashMap<>();
+                var points = timeline.points();
+                long[] times = new long[points.size()];
+                int[] item = new int[points.size()];
+                int[] who = new int[points.size()];
+                int[] value = new int[points.size()];
+                for (int i = 0; i < points.size(); i++) {
+                    var p = points.get(i);
+                    times[i] = p.time();
+                    item[i] = itemIndex.computeIfAbsent(p.item(), k -> {
+                        items.add(k);
+                        return items.size() - 1;
+                    });
+                    who[i] = personIndex.computeIfAbsent(p.who(), k -> {
+                        people.add(k);
+                        return people.size() - 1;
+                    });
+                    value[i] = p.value();
+                }
+                NbtCompound c = new NbtCompound();
+                c.putString("name", name);
+                NbtList itemList = new NbtList();
+                items.forEach(s -> itemList.add(net.minecraft.nbt.NbtString.of(s)));
+                c.put("items", itemList);
+                NbtList peopleList = new NbtList();
+                people.forEach(u -> peopleList.add(net.minecraft.nbt.NbtString.of(u.toString())));
+                c.put("people", peopleList);
+                c.putLongArray("time", times);
+                c.putIntArray("item", item);
+                c.putIntArray("who", who);
+                c.putIntArray("value", value);
+                list.add(c);
+            });
+            nbt.put("projects", list);
+            return nbt;
+        }
+
+        public static Timelines fromNbt(NbtCompound nbt) {
+            Timelines out = new Timelines();
+            NbtList list = nbt.getList("projects", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < list.size(); i++) {
+                try {
+                    NbtCompound c = list.getCompound(i);
+                    NbtList itemList = c.getList("items", NbtElement.STRING_TYPE);
+                    NbtList peopleList = c.getList("people", NbtElement.STRING_TYPE);
+                    long[] times = c.getLongArray("time");
+                    int[] item = c.getIntArray("item");
+                    int[] who = c.getIntArray("who");
+                    int[] value = c.getIntArray("value");
+                    var timeline = out.of(c.getString("name"));
+                    int n = Math.min(Math.min(times.length, item.length), Math.min(who.length, value.length));
+                    for (int j = Math.max(0, n - dev.materialshare.common.Timeline.MAX); j < n; j++) {
+                        timeline.add(new dev.materialshare.common.Timeline.Point(times[j], itemList.getString(item[j]),
+                                UUID.fromString(peopleList.getString(who[j])), value[j]));
+                    }
+                } catch (RuntimeException e) {
+                    System.err.println("[Litematica MaterialShare] Skipped a broken progress record: " + e);
+                }
+            }
+            return out;
+        }
+
+        public static Timelines get(MinecraftServer server) {
+            return dev.materialshare.McCompat.persistentState(server.getOverworld().getPersistentStateManager(),
+                    Timelines::fromNbt, Timelines::new, KEY + "_timeline");
+        }
     }
 }

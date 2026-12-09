@@ -236,6 +236,22 @@ public final class ClientProjectCache {
         return REMOVED.getOrDefault(project, java.util.List.of());
     }
 
+    private static final Map<String, java.util.List<dev.materialshare.common.Timeline.Point>> TIMELINES = new LinkedHashMap<>();
+    private static int timelineVersion;
+
+    static void setTimeline(dev.materialshare.common.Packets.TimelineData data) {
+        TIMELINES.put(data.project(), java.util.List.copyOf(data.points()));
+        timelineVersion++;
+    }
+
+    /** The record of progress of a project as last sent by the server (null: not asked yet or not come). */
+    static java.util.List<dev.materialshare.common.Timeline.Point> timeline(String project) {
+        return TIMELINES.get(project);
+    }
+
+    static int timelineVersion() {
+        return timelineVersion;
+    }
     private static final Map<String, dev.materialshare.common.Packets.PlacedData> PLACED = new LinkedHashMap<>();
 
     static void setPlaced(dev.materialshare.common.Packets.PlacedData data) {
@@ -370,6 +386,7 @@ public final class ClientProjectCache {
         feed = java.util.List.of();
         trades = java.util.List.of();
         PLACED.clear();
+        TIMELINES.clear();
         SURPLUS.clear();
         STORAGE.clear();
         ACTIVITY.clear();

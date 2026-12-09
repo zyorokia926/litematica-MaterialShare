@@ -97,6 +97,9 @@ public final class Packets {
     public static final Identifier PLACED = id("placed");
     /** Site columns per PLACED_REPORT packet. */
     public static final int PLACED_CHUNK = 32;
+    /** Asks for the record of progress of a project (for the replay). */
+    public static final Identifier TIMELINE_REQUEST = id("timeline_request");
+    public static final Identifier TIMELINE = id("timeline");
     public static final int TASK_ASSIGN = 0;
     public static final int TASK_STATE = 1;
     /** Cards per TASKS_SET packet: even nine long ingredient names each stay far below the 32767-byte client limit. */
@@ -499,6 +502,75 @@ public final class Packets {
             }
         }
         return new PlacedReport(project, chunks);
+    }
+
+    public record TimelineData(String project, java.util.List<Timeline.Point> points) {
+    }
+
+    /** The record of a project: the names once, then the points with the time as a difference to the one before. */
+    public static void writeTimeline(PacketByteBuf buf, String project, java.util.List<Timeline.Point> points) {
+        int from = Math.max(0, points.size() - Timeline.MAX);
+        java.util.List<String> items = new java.util.ArrayList<>();
+        java.util.List<UUID> people = new java.util.ArrayList<>();
+        Map<String, Integer> itemIndex = new java.util.HashMap<>();
+        Map<UUID, Integer> personIndex = new java.util.HashMap<>();
+        for (int i = from; i < points.size(); i++) {
+            Timeline.Point p = points.get(i);
+            if (!itemIndex.containsKey(p.item())) {
+                itemIndex.put(p.item(), items.size());
+                items.add(p.item());
+            }
+            if (!personIndex.containsKey(p.who())) {
+                personIndex.put(p.who(), people.size());
+                people.add(p.who());
+            }
+        }
+        buf.writeString(project, MAX_STRING);
+        buf.writeVarInt(items.size());
+        items.forEach(s -> buf.writeString(s, MAX_STRING));
+        buf.writeVarInt(people.size());
+        people.forEach(buf::writeUuid);
+        buf.writeVarInt(points.size() - from);
+        long before = 0;
+        for (int i = from; i < points.size(); i++) {
+            Timeline.Point p = points.get(i);
+            buf.writeVarLong(Math.max(0, p.time() - before));
+            before = Math.max(before, p.time());
+            buf.writeVarInt(itemIndex.get(p.item()));
+            buf.writeVarInt(personIndex.get(p.who()));
+            buf.writeVarInt(Math.max(0, p.value()));
+        }
+    }
+
+    public static TimelineData readTimeline(PacketByteBuf buf) {
+        String project = buf.readString(MAX_STRING);
+        int ni = buf.readVarInt();
+        if (ni < 0 || ni > 100_000) {
+            throw new IllegalArgumentException("bad timeline");
+        }
+        java.util.List<String> items = new java.util.ArrayList<>();
+        for (int i = 0; i < ni; i++) {
+            items.add(buf.readString(MAX_STRING));
+        }
+        int np = buf.readVarInt();
+        if (np < 0 || np > 100_000) {
+            throw new IllegalArgumentException("bad timeline");
+        }
+        java.util.List<UUID> people = new java.util.ArrayList<>();
+        for (int i = 0; i < np; i++) {
+            people.add(buf.readUuid());
+        }
+        int n = buf.readVarInt();
+        if (n < 0 || n > Timeline.MAX) {
+            throw new IllegalArgumentException("bad timeline");
+        }
+        java.util.List<Timeline.Point> points = new java.util.ArrayList<>(n);
+        long time = 0;
+        for (int i = 0; i < n; i++) {
+            time += buf.readVarLong();
+            points.add(new Timeline.Point(time, items.get(buf.readVarInt()), people.get(buf.readVarInt()), buf.readVarInt()));
+        }
+        return new TimelineData(project, points);
     }
 
     public record PlacedData(String project, Map<String, Integer> totals, long time, UUID by) {

@@ -44,9 +44,11 @@ public final class ServerNet {
         registerTasks();
         registerTrades();
         registerPlaced();
+        registerTimeline();
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             LAST_TRADE.remove(handler.getPlayer().getUuid());
+            LAST_TIMELINE.remove(handler.getPlayer().getUuid());
             PENDING_SYNC.remove(handler.getPlayer());
             LAST_LOOKUP.remove(handler.getPlayer().getUuid());
             LAST_PLAYERS_REQUEST.remove(handler.getPlayer().getUuid());
@@ -812,6 +814,46 @@ public final class ServerNet {
     }
 
     /** The placed counts of the site that the players' clients send (each counts the columns it has loaded). */
+    private static final Map<UUID, Long> LAST_TIMELINE = new HashMap<>();
+
+    /** The record of progress: written down once a second (only what changed), sent to a player who asks (replay). */
+    private static void registerTimeline() {
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTicks() % 20 != 7) {
+                return;
+            }
+            MaterialShareState state = MaterialShareState.get(server);
+            MaterialShareState.Timelines timelines = MaterialShareState.Timelines.get(server);
+            long now = System.currentTimeMillis();
+            boolean changed = false;
+            for (Project project : state.registry().all()) {
+                if (!project.archived()) {
+                    changed |= timelines.of(project.name()).sample(project, now);
+                }
+            }
+            if (changed) {
+                timelines.trim(name -> state.registry().get(name).isPresent());
+                timelines.markDirty();
+            }
+        });
+        dev.materialshare.McNet.receive(Packets.TIMELINE_REQUEST, (server, player, handler, buf, sender) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            server.execute(() -> {
+                long now = System.currentTimeMillis();
+                Long last = LAST_TIMELINE.get(player.getUuid());
+                if (last != null && now - last < 1000) {
+                    return;
+                }
+                LAST_TIMELINE.put(player.getUuid(), now);
+                var points = MaterialShareState.Timelines.get(server).find(name)
+                        .map(dev.materialshare.common.Timeline::points).orElse(java.util.List.of());
+                PacketByteBuf out = new PacketByteBuf(Unpooled.buffer());
+                Packets.writeTimeline(out, name, points);
+                send(player, Packets.TIMELINE, out);
+            });
+        });
+    }
+
     private static void registerPlaced() {
         dev.materialshare.McNet.receive(Packets.PLACED_REPORT, (server, player, handler, buf, sender) -> {
             Packets.PlacedReport report = Packets.readPlacedReport(buf);

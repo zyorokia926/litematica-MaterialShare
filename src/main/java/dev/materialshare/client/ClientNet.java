@@ -132,6 +132,11 @@ public final class ClientNet implements ClientModInitializer {
             client.execute(() -> ClientProjectCache.setSurplus(list));
         });
 
+        dev.materialshare.McClientNet.receive(Packets.TIMELINE, (client, handler, buf, sender) -> {
+            var data = Packets.readTimeline(buf);
+            client.execute(() -> ClientProjectCache.setTimeline(data));
+        });
+
         dev.materialshare.McClientNet.receive(Packets.PLACED, (client, handler, buf, sender) -> {
             var data = Packets.readPlaced(buf);
             client.execute(() -> ClientProjectCache.setPlaced(data));
@@ -447,6 +452,13 @@ public final class ClientNet implements ClientModInitializer {
         buf.writeUuid(from);
         buf.writeVarInt(n);
         dev.materialshare.McClientNet.send(Packets.TAKE_SURPLUS, buf);
+    }
+
+    /** Asks for the record of progress of a project (for the replay). */
+    static void requestTimeline(String project) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeString(project, Packets.MAX_STRING);
+        dev.materialshare.McClientNet.send(Packets.TIMELINE_REQUEST, buf);
     }
 
     /** What this client counted on the site: columns (chunk key to placed pieces), sent in parts. */

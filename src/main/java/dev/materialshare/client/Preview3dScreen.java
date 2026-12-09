@@ -75,6 +75,23 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
     private boolean sliding;
     private final List<String> items = new ArrayList<>();
 
+    // ---- the replay ----
+    private static final long HOUR = 3_600_000L;
+    /** How much time passes per second of playing. */
+    private static final long[] SPEEDS = {HOUR, 6 * HOUR, 24 * HOUR, 7 * 24 * HOUR};
+    private static final long LOOK_EVERY_MS = 250;
+    static int speed = 1;
+    private long replayTime;
+    private long replayShown = -1;
+    private long lookReplay = Long.MIN_VALUE;
+    private long lastReplayLook;
+    private boolean playing;
+    private boolean timeSliding;
+    private boolean asked;
+    private Map<String, Map<UUID, Integer>> replayValues = Map.of();
+    private int ctrlX;
+    private int ctrlY;
+
     private long perfNanos;
     private int perfFrames;
     private long perfLast = NeoAnim.now();
@@ -120,6 +137,53 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
         py = 54;
         pw = Math.max(40, sideX - 8 - px);
         ph = Math.max(40, this.height - py - 10);
+
+        // the replay: a button next to [Back]; while replaying, the controls sit under the model
+        String replayLabel = Lang.t("preview3d.replay");
+        int replayW = Lang.buttonWidth(this, replayLabel, 60);
+        NeoButton rb = new NeoButton(12 + backW + 4, 28, replayW, 20, (mode == Preview3dModel.MODE_REPLAY ? "§e" : "") + replayLabel);
+        rb.setHoverStrings(UiText.tip(Lang.t("preview3d.replay.tip")));
+        rb.setEnabled(model != null);
+        addButton(rb, (b, mb) -> {
+            mode = Preview3dModel.MODE_REPLAY;
+            asked = false;
+            listScroll = 0;
+            relayout = true;
+        });
+        if (mode == Preview3dModel.MODE_REPLAY) {
+            if (!asked) {
+                asked = true;
+                ClientNet.requestTimeline(project);
+            }
+            ph = Math.max(40, this.height - py - 40);
+            ctrlY = py + ph + 8;
+            String playLabel = Lang.t(playing ? "preview3d.replay.stop" : "preview3d.replay.play");
+            int playW = Math.max(Lang.buttonWidth(this, Lang.t("preview3d.replay.play"), 40),
+                    Lang.buttonWidth(this, Lang.t("preview3d.replay.stop"), 40));
+            NeoButton pb = new NeoButton(px, ctrlY, playW, 20, playLabel);
+            addButton(pb, (b, mb) -> {
+                long[] range = replayRange();
+                if (!playing && replayTime >= range[1]) {
+                    replayTime = range[0];
+                }
+                playing = !playing;
+                relayout = true;
+            });
+            String[] speedKeys = {"preview3d.replay.speed.hour", "preview3d.replay.speed.6hours", "preview3d.replay.speed.day",
+                "preview3d.replay.speed.week"};
+            int speedW = 0;
+            for (String k : speedKeys) {
+                speedW = Math.max(speedW, Lang.buttonWidth(this, Lang.t(k), 40));
+            }
+            speed = Math.floorMod(speed, SPEEDS.length);
+            NeoButton sb = new NeoButton(px + playW + 4, ctrlY, speedW, 20, Lang.t(speedKeys[speed]));
+            sb.setHoverStrings(UiText.tip(Lang.t("preview3d.replay.speed.tip")));
+            addButton(sb, (b, mb) -> {
+                speed = (speed + 1) % SPEEDS.length;
+                relayout = true;
+            });
+            ctrlX = px + playW + 4 + speedW + 10;
+        }
 
         int half = (sideW - 4) / 2;
         String[] labels = {Lang.t("preview3d.mode.normal"), Lang.t("preview3d.mode.progress"), Lang.t("preview3d.mode.owner"),
@@ -185,8 +249,15 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             return;
         }
         int version = ClientProjectCache.version();
-        if (model.hasLook() && version == lookVersion && mode == lookMode && java.util.Objects.equals(chosenItem, lookItem)) {
+        long replayKey = mode == Preview3dModel.MODE_REPLAY ? replayShown * 31 + ClientProjectCache.timelineVersion() : 0;
+        if (model.hasLook() && version == lookVersion && mode == lookMode && java.util.Objects.equals(chosenItem, lookItem)
+                && replayKey == lookReplay) {
             return;
+        }
+        lookReplay = replayKey;
+        if (mode == Preview3dModel.MODE_REPLAY) {
+            var points = ClientProjectCache.timeline(project);
+            replayValues = points == null ? Map.of() : dev.materialshare.common.Timeline.at(points, replayShown);
         }
         lookVersion = version;
         lookMode = mode;
@@ -244,6 +315,22 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
                         }
                     }
                 }
+                case Preview3dModel.MODE_REPLAY -> {
+                    if (e != null && e.required() > 0) {
+                        // placed blocks as they are, collected but not placed in teal, the rest see-through
+                        Map<UUID, Integer> v = replayValues.getOrDefault(item, Map.of());
+                        long collected = 0;
+                        for (var w : v.entrySet()) {
+                            if (!dev.materialshare.common.Timeline.PLACED.equals(w.getKey())) {
+                                collected += w.getValue();
+                            }
+                        }
+                        float pr = quantize(v.getOrDefault(dev.materialshare.common.Timeline.PLACED, 0) / (float) e.required());
+                        float cr = Math.max(pr, quantize(collected / (float) e.required()));
+                        colors = new int[] {0xFFFFFFFF, Preview3dModel.REPLAY_COLLECTED, Preview3dModel.GHOST};
+                        shares = new float[] {pr, cr, 1.0F};
+                    }
+                }
                 case Preview3dModel.MODE_SELECT -> {
                     if (chosenItem != null) {
                         if (chosenItem.equals(item)) {
@@ -282,6 +369,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
 
         if (model != null && !closedModel && !model.closed()) {
             if (live) {
+                stepReplay(dt, now);
                 updateLook();
                 if (!rotating && now - lastInput > IDLE_SPIN_MS && NeoAnim.on()) {
                     yaw += dt * 8.0F;
@@ -293,10 +381,181 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
         }
 
         drawStatus(matrices, now);
+        if (mode == Preview3dModel.MODE_REPLAY) {
+            drawTimeBar(matrices, mouseX, mouseY);
+        }
         NeoGfx.begin(matrices);
         NeoPaint.ring(px, py, px + pw, py + ph, 8, 1.0F, NeoTheme.alpha(NeoTheme.TEAL, 0.55F), NeoTheme.alpha(NeoTheme.VIOLET, 0.55F));
         NeoGfx.end();
         drawSide(matrices, mouseX, mouseY);
+    }
+
+    // ---- the replay ----
+
+    private static float quantize(float f) {
+        return Math.round(NeoAnim.clamp01(f) * 48.0F) / 48.0F;
+    }
+
+    /** From the first point of the record to now (an hour back when there is no record yet). */
+    private long[] replayRange() {
+        long end = System.currentTimeMillis();
+        var points = ClientProjectCache.timeline(project);
+        long start = points == null || points.isEmpty() ? end - HOUR : Math.min(end - 60_000L, points.get(0).time());
+        return new long[] {start, end};
+    }
+
+    /** Moves the time on while playing; the colours follow a few times a second (rebuilding the model costs). */
+    private void stepReplay(float dt, long now) {
+        if (mode != Preview3dModel.MODE_REPLAY) {
+            playing = false;
+            return;
+        }
+        long[] range = replayRange();
+        if (replayTime == 0) {
+            replayTime = range[1];
+        }
+        if (playing) {
+            replayTime += (long) (dt * SPEEDS[speed]);
+            if (replayTime >= range[1]) {
+                replayTime = range[1];
+                playing = false;
+                relayout = true;
+            }
+        }
+        replayTime = Math.max(range[0], Math.min(range[1], replayTime));
+        if (replayShown != replayTime && (now - lastReplayLook >= LOOK_EVERY_MS || replayShown < 0) && !model.busy()) {
+            replayShown = replayTime;
+            lastReplayLook = now;
+        }
+    }
+
+    private int barX0() {
+        return ctrlX;
+    }
+
+    private int barX1() {
+        return px + pw - 4;
+    }
+
+    private boolean inTimeBar(double mx, double my) {
+        return mode == Preview3dModel.MODE_REPLAY && mx >= barX0() - 4 && mx <= barX1() + 4 && my >= ctrlY && my < ctrlY + 20;
+    }
+
+    private void slideTime(double mx) {
+        long[] range = replayRange();
+        float f = NeoAnim.clamp01((float) ((mx - barX0()) / Math.max(1, barX1() - barX0())));
+        replayTime = range[0] + (long) ((range[1] - range[0]) * (double) f);
+        if (playing) {
+            playing = false;
+            relayout = true;
+        }
+    }
+
+    private static final java.time.format.DateTimeFormatter WHEN = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    static String when(long time) {
+        return WHEN.format(java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneId.systemDefault()));
+    }
+
+    /** The time bar under the model: the whole record from left to right, the knob at the shown time, the date above it. */
+    private void drawTimeBar(MatrixStack matrices, int mouseX, int mouseY) {
+        if (barX1() - barX0() < 20) {
+            return;
+        }
+        long[] range = replayRange();
+        float f = range[1] <= range[0] ? 1.0F : (replayTime - range[0]) / (float) (range[1] - range[0]);
+        float tx = barX0();
+        float tw = barX1() - barX0();
+        float ty = ctrlY + 12;
+        NeoGfx.begin(matrices);
+        NeoPaint.roundV(tx, ty, tx + tw, ty + 4, 2, 0xC0080B14, 0xC0080B14);
+        NeoPaint.roundH(tx, ty, tx + tw * f, ty + 4, 2, NeoTheme.TEAL, NeoTheme.VIOLET);
+        var points = ClientProjectCache.timeline(project);
+        if (points != null && range[1] > range[0]) {
+            // a tick for every hour that has changes, so one sees when the work happened
+            long lastHour = Long.MIN_VALUE;
+            for (var p : points) {
+                long hour = p.time() / HOUR;
+                if (hour != lastHour) {
+                    lastHour = hour;
+                    float x = tx + tw * NeoAnim.clamp01((p.time() - range[0]) / (float) (range[1] - range[0]));
+                    NeoPaint.round(x, ty - 3, x + 1, ty - 1, 0, 0x80FFFFFF, 0x80FFFFFF, 0x80FFFFFF, 0x80FFFFFF);
+                }
+            }
+        }
+        float hx = tx + tw * f;
+        boolean hot = timeSliding || inTimeBar(mouseX, mouseY);
+        NeoPaint.halo(hx - 4, ty - 2, hx + 4, ty + 6, 4, 4, NeoTheme.alpha(NeoTheme.TEAL, hot ? 0.5F : 0.25F), 0);
+        NeoPaint.disc(hx, ty + 2, 4.5F, NeoTheme.TEXT, hot ? NeoTheme.TEAL : NeoTheme.TEXT_DIM);
+        NeoGfx.end();
+        String date = when(replayTime);
+        int dw = this.textRenderer.getWidth(date);
+        int dx = (int) Math.max(tx, Math.min(tx + tw - dw, hx - dw / 2.0F));
+        dev.materialshare.McClientCompat.text(this.textRenderer, matrices, date, dx, ctrlY, NeoTheme.TEXT);
+    }
+
+    /** The right side while replaying: the time, the progress at that time, what the colours mean, who collected how much. */
+    private void drawReplaySide(MatrixStack matrices, Project p, int x, int y, int w, int bottom) {
+        TextRenderer font = this.textRenderer;
+        var points = ClientProjectCache.timeline(project);
+        if (points == null) {
+            UiText.drawWrapped(matrices, Lang.t("preview3d.replay.loading"), x, y, w, NeoTheme.TEXT_DIM);
+            return;
+        }
+        if (points.isEmpty()) {
+            UiText.drawWrapped(matrices, Lang.t("preview3d.replay.empty"), x, y, w, NeoTheme.TEXT_DIM);
+            return;
+        }
+        long required = 0;
+        long collected = 0;
+        long placed = 0;
+        if (p != null) {
+            for (var e : p.items().entrySet()) {
+                int need = e.getValue().required();
+                Map<UUID, Integer> v = replayValues.getOrDefault(e.getKey(), Map.of());
+                long c = 0;
+                for (var w2 : v.entrySet()) {
+                    if (!dev.materialshare.common.Timeline.PLACED.equals(w2.getKey())) {
+                        c += w2.getValue();
+                    }
+                }
+                required += need;
+                collected += Math.min(c, need);
+                placed += Math.min(v.getOrDefault(dev.materialshare.common.Timeline.PLACED, 0), need);
+            }
+        }
+        int cp = required == 0 ? 0 : (int) (100 * collected / required);
+        int pp = required == 0 ? 0 : (int) (100 * placed / required);
+        dev.materialshare.McClientCompat.text(font, matrices, UiText.fit(Lang.t("preview3d.replay.progress", cp, pp), w), x, y, NeoTheme.TEXT);
+        NeoGfx.begin(matrices);
+        NeoWidgets.progress(x, y + 12, w, 4, required == 0 ? 0 : collected / (double) required, cp >= 100);
+        NeoGfx.end();
+        y += 22;
+        swatch(matrices, x, y, w, 0xFFC9D3E6, Lang.t("preview3d.legend.placed"));
+        swatch(matrices, x, y + ROW + 2, w, Preview3dModel.REPLAY_COLLECTED, Lang.t("preview3d.legend.collected"));
+        swatch(matrices, x, y + 2 * (ROW + 2), w, Preview3dModel.GHOST | 0xFF000000, Lang.t("preview3d.legend.left"));
+        y += 3 * (ROW + 2) + 6;
+        dev.materialshare.McClientCompat.text(font, matrices, UiText.fit(Lang.t("preview3d.replay.people"), w), x, y, NeoTheme.TEXT_DIM);
+        y += ROW;
+        List<Map.Entry<UUID, Long>> list = new ArrayList<>(dev.materialshare.common.Timeline.byPerson(replayValues).entrySet());
+        list.removeIf(en -> en.getValue() <= 0);
+        list.sort(Comparator.comparingLong((Map.Entry<UUID, Long> en) -> -en.getValue()).thenComparing(en -> en.getKey().toString()));
+        long max = list.isEmpty() ? 1 : Math.max(1, list.get(0).getValue());
+        for (int i = 0; i < list.size() && y + ROW + 4 <= bottom; i++) {
+            UUID who = list.get(i).getKey();
+            long n = list.get(i).getValue();
+            int color = people.getOrDefault(who, 0xFFFFFFFF);
+            String count = String.format("%,d", n);
+            int cw = font.getWidth(count);
+            String name = UiText.fit(UiText.escapeFormat(ClientProjectCache.nameOf(who)), w - cw - 8);
+            dev.materialshare.McClientCompat.text(font, matrices, name, x, y, NeoTheme.TEXT);
+            dev.materialshare.McClientCompat.text(font, matrices, count, x + w - cw, y, NeoTheme.TEXT_DIM);
+            float bw = Math.max(2, (w) * (n / (float) max));
+            NeoGfx.begin(matrices);
+            NeoPaint.round(x, y + 10, x + bw, y + 13, 1, color, color, color, color);
+            NeoGfx.end();
+            y += ROW + 4;
+        }
     }
 
     private void draw3d(MatrixStack matrices, long now) {
@@ -523,6 +782,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
                 }
             }
             case Preview3dModel.MODE_SELECT -> drawItems(matrices, mouseX, mouseY, x, y, w, bottom);
+            case Preview3dModel.MODE_REPLAY -> drawReplaySide(matrices, p, x, y, w, bottom);
             default -> {
                 if (model != null) {
                     dev.materialshare.McClientCompat.text(font, matrices,
@@ -630,6 +890,11 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             lastInput = NeoAnim.now();
             return true;
         }
+        if (mouseButton == 0 && inTimeBar(mouseX, mouseY)) {
+            timeSliding = true;
+            slideTime(mouseX);
+            return true;
+        }
         if (mouseButton == 0 && inSlider(mouseX, mouseY)) {
             sliding = true;
             slideTo(mouseX);
@@ -660,6 +925,10 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             slideTo(mouseX);
             return true;
         }
+        if (button == 0 && timeSliding) {
+            slideTime(mouseX);
+            return true;
+        }
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
@@ -667,6 +936,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
     public boolean onMouseReleased(int mouseX, int mouseY, int mouseButton) {
         rotating = false;
         sliding = false;
+        timeSliding = false;
         return super.onMouseReleased(mouseX, mouseY, mouseButton);
     }
 

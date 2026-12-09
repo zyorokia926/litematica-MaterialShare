@@ -42,6 +42,7 @@
 | ゾーン(段ごとに集める) | 設計図を高さで区切り、選んだゾーンの素材だけを出す | [↓](#f-ja-zone) |
 | 現場を担当者の色で塗る | まだ置いていないブロックを、担当者の色で見る | [↓](#f-ja-site) |
 | 統計と履歴 | 誰がどれだけ集めたか、誰が何をしたか | [↓](#f-ja-stats) |
+| 時間をさかのぼって再生する | 集めた数と置いた数の移り変わりを、3D プレビューで見る | [↓](#f-ja-replay) |
 | 素材の設定 | 優先、代用のメモ、分担、削除 | [↓](#f-ja-items) |
 | 余りを共有する | 持て余している素材を、みんなに知らせる | [↓](#f-ja-surplus) |
 | ほかの設計図と融通する | ほかの設計図の余りで、足りない素材を埋める | [↓](#f-ja-trade) |
@@ -303,6 +304,21 @@
 > - 「履歴」は、いつ・誰が・何をしたかの記録です。検索窓で、素材名・操作の種類・人の名前から絞り込めます。
 > - 「最近の動き」は、すべての設計図の最近の変更を新しい順に並べます。
 > - 素材が揃ったときや設計図が完成したときは、画面の隅に知らせが出ます(チャットにも出す設定があります)。
+>
+> </details>
+
+<a id="f-ja-replay"></a>
+
+### 時間をさかのぼって再生する
+
+> <details>
+> <summary><b>集めた数と置いた数の移り変わりを、3D プレビューで見る</b></summary>
+>
+>
+> - [ツール]の「見る」タブの[3D プレビュー]で、左上の[再生]を押すと、プロジェクトの進み具合を時間に沿って見られます。
+> - 下のつまみを動かすと、その時点の様子になります。[再生]で時間が進み、[止める]で止まります。その右のボタン(「×6時間/秒」など)で、1秒で進む時間を変えます。つまみの上の白い印は、変化があった時間です。
+> - ブロックは、置いた分は本来の色、集めたがまだ置いていない分は青緑、まだの分は半透明で見せます(素材ごとの割合)。右には、その時点の「集めた」「置いた」の割合と、人ごとの集めた数の帯が出ます。
+> - サーバーは、集めた数と置いた数(「現場を担当者の色で塗る」で数えたもの)が変わったときだけ、1秒ごとに記録します。1プロジェクト 2 万件までで、1日より前は1時間に1つ、30日より前は1日に1つに間引きます。この機能より前の分は、履歴の「集めた数」から粗く作ります。動画の書き出しはありません(F2 のスクリーンショットや、録画ソフトで撮ってください)。
 >
 > </details>
 
@@ -642,6 +658,7 @@ This add-on puts **who takes an item and how much they have collected** right in
 | Zones (collect layer by layer) | Split the schematic by height and show only the chosen zone's items | [↓](#f-en-zone) |
 | The site in the colours of the people | See the blocks not placed yet in the colour of who collects them | [↓](#f-en-site) |
 | Stats and history | Who collected how much, and who did what | [↓](#f-en-stats) |
+| Replay the past | Watch the collected and placed counts change over time in the 3D preview | [↓](#f-en-replay) |
 | Item settings | Priority, substitute notes, split and removal | [↓](#f-en-items) |
 | Spare items | Telling the others about items you have too many of | [↓](#f-en-surplus) |
 | Share with other projects | Fill what is missing with the spare items of another project | [↓](#f-en-trade) |
@@ -903,6 +920,21 @@ Press an entry to open its explanation and pictures.
 > - "History" is the record of who did what and when. The search box narrows it down by item name, kind of action or player.
 > - "Recent activity" shows the latest changes of every schematic, newest first.
 > - A notice appears in the corner when materials or a whole schematic are complete (a setting also writes it into the chat).
+>
+> </details>
+
+<a id="f-en-replay"></a>
+
+### Replay the past
+
+> <details>
+> <summary><b>Watch the collected and placed counts change over time in the 3D preview</b></summary>
+>
+>
+> - In [3D preview] on the "View" tab of [Tools], press [Replay] at the top left to watch the progress of the project over time.
+> - Move the knob below the model to see a moment. [Play] moves time on, [Stop] stops it. The button to its right (such as "×6 hours/s") sets how much time passes per second. The white marks above the knob show when something changed.
+> - Blocks show placed pieces in their own colours, collected but not placed ones in teal, and the rest see-through (as shares of each item). On the right you see the collected and placed shares at that time and a bar for what each person had collected.
+> - The server writes down the collected and placed counts (the latter counted by "The site in the colours of the people") once a second, only when they change. Up to 20,000 points per project; older than a day they are thinned to one per hour, older than 30 days to one per day. The time before this feature is filled in roughly from the collected counts in the history. There is no video export (use F2 screenshots or a screen recorder).
 >
 > </details>
 
