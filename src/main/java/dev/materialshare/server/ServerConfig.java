@@ -22,16 +22,52 @@ public final class ServerConfig {
     private final boolean webEnabled;
     private final int webPort;
     private final String webBind;
+    /** Discord: the webhook address (empty = off), the language of the board and the least time between two edits. */
+    private final String discordWebhook;
+    private final String discordLanguage;
+    private final int discordMinSeconds;
+    /** Assignments of nobody-touched items are dropped after this many idle days (0 = never); a project can set its own. */
+    private final int releaseIdleDays;
 
     ServerConfig(int maxProjects) {
         this(maxProjects, false, DEFAULT_WEB_PORT, DEFAULT_WEB_BIND);
     }
 
     ServerConfig(int maxProjects, boolean webEnabled, int webPort, String webBind) {
+        this(maxProjects, webEnabled, webPort, webBind, "", "en_us", 60, 0);
+    }
+
+    ServerConfig(int maxProjects, boolean webEnabled, int webPort, String webBind, String discordWebhook, String discordLanguage,
+            int discordMinSeconds, int releaseIdleDays) {
         this.maxProjects = maxProjects;
         this.webEnabled = webEnabled;
         this.webPort = webPort;
         this.webBind = webBind;
+        this.discordWebhook = discordWebhook;
+        this.discordLanguage = discordLanguage;
+        this.discordMinSeconds = discordMinSeconds;
+        this.releaseIdleDays = releaseIdleDays;
+    }
+
+    public String discordWebhook() {
+        return discordWebhook;
+    }
+
+    public String discordLanguage() {
+        return discordLanguage;
+    }
+
+    public int discordMinSeconds() {
+        return discordMinSeconds;
+    }
+
+    public int releaseIdleDays() {
+        return releaseIdleDays;
+    }
+
+    /** Only http(s) addresses without spaces (Discord's are https://discord.com/api/webhooks/...). */
+    static boolean isValidWebhook(String s) {
+        return s != null && s.length() <= 300 && s.matches("https?://[^\\s\"]+");
     }
 
     public static ServerConfig defaults() {
@@ -76,7 +112,19 @@ public final class ServerConfig {
                 String b = stringOf(w, "bind", d.webBind);
                 bind = isValidBind(b) ? b : d.webBind;
             }
-            return new ServerConfig(max, web, port, bind);
+            String hook = "";
+            String lang = "en_us";
+            int min = 60;
+            if (o.has("discord") && o.get("discord").isJsonObject()) {
+                JsonObject dc = o.getAsJsonObject("discord");
+                String h = stringOf(dc, "webhook", "");
+                hook = isValidWebhook(h) ? h : "";
+                String l = stringOf(dc, "language", "en_us");
+                lang = l.equals("ja_jp") ? "ja_jp" : "en_us";
+                min = clamp(intOf(dc, "minSeconds", 60), 30, 3600);
+            }
+            int idle = clamp(intOf(o, "releaseIdleDays", 0), 0, 365);
+            return new ServerConfig(max, web, port, bind, hook, lang, min, idle);
         } catch (RuntimeException broken) {
             return d;
         }
@@ -96,6 +144,17 @@ public final class ServerConfig {
         w.addProperty("port", webPort);
         w.addProperty("bind", webBind);
         o.add("web", w);
+        JsonObject dc = new JsonObject();
+        dc.addProperty("_help", "A progress board in a Discord channel, edited in place. webhook: the address of a webhook of the"
+                + " channel (Server settings > Integrations > Webhooks), empty = off. language: en_us or ja_jp. minSeconds: the"
+                + " least time between two edits of one board (30-3600).");
+        dc.addProperty("webhook", discordWebhook);
+        dc.addProperty("language", discordLanguage);
+        dc.addProperty("minSeconds", discordMinSeconds);
+        o.add("discord", dc);
+        o.addProperty("_help_releaseIdleDays", "Assignments with nothing collected yet are taken off a player who did nothing in the"
+                + " project for this many days (0 = never). A project can set its own number in the game.");
+        o.addProperty("releaseIdleDays", releaseIdleDays);
         return new GsonBuilder().setPrettyPrinting().create().toJson(o);
     }
 
@@ -140,7 +199,7 @@ public final class ServerConfig {
             if (Files.isRegularFile(file)) {
                 String text = Files.readString(file, StandardCharsets.UTF_8);
                 current = parse(text);
-                if (!text.contains("\"web\"")) {
+                if (!text.contains("\"web\"") || !text.contains("\"discord\"")) {
                     // A file from before the web page: add the (switched off) web settings so they can be found.
                     Files.writeString(file, current.toJson(), StandardCharsets.UTF_8);
                 }

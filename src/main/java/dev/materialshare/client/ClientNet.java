@@ -30,6 +30,7 @@ public final class ClientNet implements ClientModInitializer {
         ticks.register(Pickup::tick);
         ticks.register(SitePaint::tick);
         ticks.register(ContainerMemory::tick);
+        ticks.register(Nudge::tick);
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> ContainerMemory.onScreenInit(client, screen));
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(Pickup::onScreenInit);
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(ChestPlan::onScreenInit);
@@ -135,6 +136,18 @@ public final class ClientNet implements ClientModInitializer {
             client.execute(() -> ClientProjectCache.setSurplus(list));
         });
 
+        dev.materialshare.McClientNet.receive(Packets.CHAT, (client, handler, buf, sender) -> {
+            var line = Packets.readChat(buf);
+            client.execute(() -> ProjectChatView.onChat(line));
+        });
+        dev.materialshare.McClientNet.receive(Packets.CHAT_LOG, (client, handler, buf, sender) -> {
+            var log = Packets.readChatLog(buf);
+            client.execute(() -> ProjectChatView.onLog(log));
+        });
+        dev.materialshare.McClientNet.receive(Packets.WELCOME, (client, handler, buf, sender) -> {
+            var data = Packets.readWelcome(buf);
+            client.execute(() -> ProjectChatView.onWelcome(data));
+        });
         dev.materialshare.McClientNet.receive(Packets.TIMELINE, (client, handler, buf, sender) -> {
             var data = Packets.readTimeline(buf);
             client.execute(() -> ClientProjectCache.setTimeline(data));
@@ -477,6 +490,19 @@ public final class ClientNet implements ClientModInitializer {
     }
 
     /** Asks for the proposals of sharing between projects; those for {@code first} come at the top. */
+    static void sendChat(String project, String text) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeString(project, Packets.MAX_STRING);
+        buf.writeString(text, Packets.MAX_STRING);
+        dev.materialshare.McClientNet.send(Packets.CHAT_SEND, buf);
+    }
+
+    static void requestChatLog(String project) {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeString(project, Packets.MAX_STRING);
+        dev.materialshare.McClientNet.send(Packets.CHAT_LOG_REQUEST, buf);
+    }
+
     public static void requestTrades(String first) {
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeString(first == null ? "" : first, Packets.MAX_STRING);

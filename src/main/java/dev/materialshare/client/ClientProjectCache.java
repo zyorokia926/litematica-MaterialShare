@@ -410,6 +410,8 @@ public final class ClientProjectCache {
         BUILDERS.clear();
         TASKS.clear();
         CHOSEN_ZONE.clear();
+        ProjectChatView.clear();
+        Nudge.clear();
         ender = Map.of();
         selected = null;
         version++;

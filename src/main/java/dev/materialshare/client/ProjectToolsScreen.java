@@ -59,6 +59,7 @@ class ProjectToolsScreen extends GridScreen {
         view.add(Cell.when(has, Lang.t("act.missing"), Lang.t("act.missing.tip"), () -> openGui(new MissingScreen(me, p.name(), 0, "")), need));
         view.add(Cell.when(has, Lang.t("act.stats"), Lang.t("act.stats.tip"), () -> openGui(new StatsScreen(me, p.name(), 0, "")), need));
         view.add(Cell.when(has, Lang.t("act.history"), Lang.t("act.history.tip"), () -> openGui(new HistoryScreen(me, p.name(), 0, true)), need));
+        view.add(Cell.when(has, Lang.t("act.chat"), Lang.t("act.chat.tip"), () -> openGui(ProjectChatScreen.open(me, p.name())), need));
         view.add(Cell.of(Lang.t("act.feed"), Lang.t("act.feed.tip"), () -> openGui(FeedScreen.open(me))));
         view.add(Cell.when(has, Lang.t("act.surplus", has ? ClientProjectCache.surplus(p.name()).size() : 0),
                 Lang.t("act.surplus.tip"), () -> openGui(new SurplusScreen(me, p.name(), 0, "")), need));

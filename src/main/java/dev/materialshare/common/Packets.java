@@ -1032,4 +1032,89 @@ public final class Packets {
         }
         return new TaskList(name, cards);
     }
+
+    // ---- 25: project chat, the summary for players coming back ----
+
+    /** project, text: a chat message for the people of a project. */
+    public static final Identifier CHAT_SEND = id("chat_send");
+    /** Server to everybody: project, time, author, text (the client shows it to the people of that project). */
+    public static final Identifier CHAT = id("chat");
+    /** project: asks for the last messages of a project (answered with CHAT_LOG). */
+    public static final Identifier CHAT_LOG_REQUEST = id("chat_log_request");
+    /** Server to one player: project and its last messages. */
+    public static final Identifier CHAT_LOG = id("chat_log");
+    /** Server to one player who comes back: what happened while they were away ({@link Welcome}). */
+    public static final Identifier WELCOME = id("welcome");
+
+    public record ChatLine(String project, ProjectChat.Message message) {
+    }
+
+    public static void writeChat(PacketByteBuf buf, String project, ProjectChat.Message m) {
+        buf.writeString(project, MAX_STRING);
+        buf.writeLong(m.time());
+        buf.writeUuid(m.author());
+        buf.writeString(m.text(), MAX_STRING);
+    }
+
+    public static ChatLine readChat(PacketByteBuf buf) {
+        String project = buf.readString(MAX_STRING);
+        long time = buf.readLong();
+        UUID author = buf.readUuid();
+        return new ChatLine(project, new ProjectChat.Message(time, author, ProjectChat.clean(buf.readString(MAX_STRING))));
+    }
+
+    public record ChatLog(String project, java.util.List<ProjectChat.Message> messages) {
+    }
+
+    public static void writeChatLog(PacketByteBuf buf, String project, java.util.List<ProjectChat.Message> list) {
+        buf.writeString(project, MAX_STRING);
+        int n = Math.min(list.size(), ProjectChat.KEEP);
+        buf.writeVarInt(n);
+        for (int i = list.size() - n; i < list.size(); i++) {
+            ProjectChat.Message m = list.get(i);
+            buf.writeLong(m.time());
+            buf.writeUuid(m.author());
+            buf.writeString(m.text(), MAX_STRING);
+        }
+    }
+
+    public static ChatLog readChatLog(PacketByteBuf buf) {
+        String project = buf.readString(MAX_STRING);
+        int n = Math.min(buf.readVarInt(), ProjectChat.KEEP);
+        java.util.List<ProjectChat.Message> list = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            long time = buf.readLong();
+            UUID author = buf.readUuid();
+            list.add(new ProjectChat.Message(time, author, ProjectChat.clean(buf.readString(MAX_STRING))));
+        }
+        return new ChatLog(project, list);
+    }
+
+    public static void writeWelcome(PacketByteBuf buf, long awayMs, java.util.List<Welcome.Line> lines) {
+        buf.writeVarLong(awayMs);
+        buf.writeVarInt(Math.min(lines.size(), Welcome.MAX_LINES));
+        lines.stream().limit(Welcome.MAX_LINES).forEach(l -> {
+            buf.writeString(l.project(), MAX_STRING);
+            buf.writeVarInt(l.people());
+            buf.writeVarInt(l.collected());
+            buf.writeVarInt(l.itemsDone());
+            buf.writeBoolean(l.finished());
+            buf.writeVarInt(l.myTasks());
+            buf.writeVarInt(l.myLeft());
+        });
+    }
+
+    public record WelcomeData(long awayMs, java.util.List<Welcome.Line> lines) {
+    }
+
+    public static WelcomeData readWelcome(PacketByteBuf buf) {
+        long away = buf.readVarLong();
+        int n = Math.min(buf.readVarInt(), Welcome.MAX_LINES);
+        java.util.List<Welcome.Line> lines = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            lines.add(new Welcome.Line(buf.readString(MAX_STRING), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readBoolean(), buf.readVarInt(), buf.readVarInt()));
+        }
+        return new WelcomeData(away, lines);
+    }
 }

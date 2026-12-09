@@ -35,9 +35,14 @@ public final class McClientCompat {
     /** Registers /materialshare (the client command API of Fabric API from 1.19 on is the "v2" one). */
     public static void registerCommands() {
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register(
-                (dispatcher, registryAccess) -> dispatcher.register(dev.materialshare.client.ClientCommands.tree(
-                        net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal,
-                        net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::argument)));
+                (dispatcher, registryAccess) -> {
+                    dispatcher.register(dev.materialshare.client.ClientCommands.tree(
+                            net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal,
+                            net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::argument));
+                    dispatcher.register(dev.materialshare.client.ClientCommands.chatTree(
+                            net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal,
+                            net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::argument));
+                });
     }
 
     /** A chat text that opens the address in the browser when clicked (the game asks first). */

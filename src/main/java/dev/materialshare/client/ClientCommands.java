@@ -69,6 +69,15 @@ public final class ClientCommands {
                     requestWeb(true);
                     return 1;
                 })))
+                .then(literal.apply("chat")
+                        .executes(c -> {
+                            openChat();
+                            return 1;
+                        })
+                        .then(argument.apply("text", StringArgumentType.greedyString()).executes(c -> {
+                            chat(StringArgumentType.getString(c, "text"));
+                            return 1;
+                        })))
                 .then(literal.apply("projects").executes(c -> {
                     projects();
                     return 1;
@@ -83,6 +92,39 @@ public final class ClientCommands {
                                 })));
     }
 
+    /** The short form of "/materialshare chat <text>". */
+    public static <S> LiteralArgumentBuilder<S> chatTree(Function<String, LiteralArgumentBuilder<S>> literal,
+            BiFunction<String, ArgumentType<String>, RequiredArgumentBuilder<S, String>> argument) {
+        return literal.apply("msc").executes(c -> {
+            openChat();
+            return 1;
+        }).then(argument.apply("text", StringArgumentType.greedyString()).executes(c -> {
+            chat(StringArgumentType.getString(c, "text"));
+            return 1;
+        }));
+    }
+
+    private static void chat(String text) {
+        var project = ClientProjectCache.selected();
+        if (project.isEmpty()) {
+            say("§e" + Lang.t("cmd.noproject"));
+            return;
+        }
+        if (!ProjectChatView.say(project.get().name(), text)) {
+            say("§e" + Lang.t("chat.empty.text"));
+        }
+    }
+
+    private static void openChat() {
+        var project = ClientProjectCache.selected();
+        if (project.isEmpty()) {
+            say("§e" + Lang.t("cmd.noproject"));
+            return;
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        client.send(() -> fi.dy.masa.malilib.gui.GuiBase.openGui(ProjectChatScreen.open(null, project.get().name())));
+    }
+
     private static void say(String text) {
         var player = MinecraftClient.getInstance().player;
         if (player != null) {
@@ -93,7 +135,7 @@ public final class ClientCommands {
     private static void help() {
         say("§a[Litematica MaterialShare]§r " + Lang.t("cmd.help.title"));
         String[][] commands = {{"help", "cmd.help.help"}, {"progress", "cmd.help.progress"}, {"mine", "cmd.help.mine"},
-            {"surplus", "cmd.help.surplus"}, {"storage", "cmd.help.storage"}, {"storage clear", "cmd.help.storageclear"}, {"projects", "cmd.help.projects"}, {"web", "cmd.help.web"}, {"web reset", "cmd.help.webreset"}, {"select <" + Lang.t("cmd.help.name") + ">", "cmd.help.select"}};
+            {"surplus", "cmd.help.surplus"}, {"storage", "cmd.help.storage"}, {"storage clear", "cmd.help.storageclear"}, {"projects", "cmd.help.projects"}, {"chat <" + Lang.t("cmd.help.text") + ">", "cmd.help.chat"}, {"web", "cmd.help.web"}, {"web reset", "cmd.help.webreset"}, {"select <" + Lang.t("cmd.help.name") + ">", "cmd.help.select"}};
         for (String[] command : commands) {
             say("  §e/materialshare " + command[0] + "§r");
             say("    §7" + Lang.t(command[1]));

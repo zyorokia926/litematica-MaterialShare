@@ -45,8 +45,13 @@ public final class ServerNet {
         registerTrades();
         registerPlaced();
         registerTimeline();
+        registerExtras();
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            Extras extras = Extras.get(server);
+            extras.lastSeen.put(handler.getPlayer().getUuid(), System.currentTimeMillis());
+            extras.markDirty();
+            LAST_CHAT.remove(handler.getPlayer().getUuid());
             LAST_TRADE.remove(handler.getPlayer().getUuid());
             LAST_TIMELINE.remove(handler.getPlayer().getUuid());
             PENDING_SYNC.remove(handler.getPlayer());
@@ -71,6 +76,7 @@ public final class ServerNet {
             if (!dev.materialshare.McNet.canSend(player, Packets.SNAPSHOT)) {
                 PENDING_SYNC.add(player);
             }
+            sendWelcome(server, player);
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (!PENDING_SYNC.isEmpty() && server.getTicks() % 5 == 0) {
@@ -424,6 +430,10 @@ public final class ServerNet {
             sendSnapshot(player, state);
             sendTrash(player, state);
             sendNames(player, state);
+            PacketByteBuf welcome = PENDING_WELCOME.remove(player.getUuid());
+            if (welcome != null) {
+                send(player, Packets.WELCOME, welcome);
+            }
             return true;
         });
     }
@@ -867,6 +877,87 @@ public final class ServerNet {
     private static final Map<UUID, Long> LAST_TIMELINE = new HashMap<>();
 
     /** The record of progress: written down once a second (only what changed), sent to a player who asks (replay). */
+    private static final Map<UUID, Long> LAST_CHAT = new HashMap<>();
+    private static DiscordBoard discord;
+
+    /** The project chat, the board in Discord, the summary for players coming back and idle assignments. */
+    private static void registerExtras() {
+        dev.materialshare.McNet.receive(Packets.CHAT_SEND, (server, player, handler, buf, sender) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            String text = dev.materialshare.common.ProjectChat.clean(buf.readString(Packets.MAX_STRING));
+            server.execute(() -> {
+                long now = System.currentTimeMillis();
+                Long last = LAST_CHAT.get(player.getUuid());
+                if (text.isEmpty() || (last != null && now - last < 1000)) {
+                    return;
+                }
+                MaterialShareState state = MaterialShareState.get(server);
+                if (state.registry().get(name).isEmpty()) {
+                    return;
+                }
+                LAST_CHAT.put(player.getUuid(), now);
+                var message = new dev.materialshare.common.ProjectChat.Message(now, player.getUuid(), text);
+                Extras extras = Extras.get(server);
+                extras.chat.add(name, message);
+                extras.markDirty();
+                broadcast(server, Packets.CHAT, out -> Packets.writeChat(out, name, message));
+            });
+        });
+        dev.materialshare.McNet.receive(Packets.CHAT_LOG_REQUEST, (server, player, handler, buf, sender) -> {
+            String name = buf.readString(Packets.MAX_STRING);
+            server.execute(() -> {
+                PacketByteBuf out = new PacketByteBuf(Unpooled.buffer());
+                Packets.writeChatLog(out, name, Extras.get(server).chat.of(name));
+                send(player, Packets.CHAT_LOG, out);
+            });
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTicks() % 20 != 7) {
+                return;
+            }
+            ServerConfig config = ServerConfig.get();
+            MaterialShareState state = MaterialShareState.get(server);
+            if (!config.discordWebhook().isEmpty()) {
+                Extras extras = Extras.get(server);
+                if (discord == null) {
+                    discord = DiscordBoard.create(extras.discordIds, extras.announced);
+                }
+                Map<UUID, String> names = state.names();
+                discord.update(config.discordWebhook(), config.discordMinSeconds(), state.registry().all(),
+                        id -> names.getOrDefault(id, id.toString().substring(0, 8)), dev.materialshare.McCompat::itemName,
+                        ServerLang.of(config.discordLanguage()), System.currentTimeMillis(), server, extras::markDirty);
+            }
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> discord = null);
+    }
+
+    /** Tells a player who was away for a while what happened meanwhile. */
+    private static void sendWelcome(MinecraftServer server, ServerPlayerEntity player) {
+        Extras extras = Extras.get(server);
+        Long seen = extras.lastSeen.get(player.getUuid());
+        long now = System.currentTimeMillis();
+        if (seen == null || now - seen < dev.materialshare.common.Welcome.MIN_AWAY_MS) {
+            return;
+        }
+        MaterialShareState state = MaterialShareState.get(server);
+        MaterialShareState.Timelines timelines = MaterialShareState.Timelines.get(server);
+        var lines = dev.materialshare.common.Welcome.of(state.registry().all(), name -> timelines.find(name).orElse(null),
+                player.getUuid(), seen);
+        if (lines.isEmpty()) {
+            return;
+        }
+        PacketByteBuf out = new PacketByteBuf(Unpooled.buffer());
+        Packets.writeWelcome(out, now - seen, lines);
+        if (dev.materialshare.McNet.canSend(player, Packets.WELCOME)) {
+            dev.materialshare.McNet.send(player, Packets.WELCOME, out);
+        } else {
+            PENDING_WELCOME.put(player.getUuid(), out);
+        }
+    }
+
+    /** Summaries waiting for the client to say it can take them (sent with the pending sync). */
+    static final Map<UUID, PacketByteBuf> PENDING_WELCOME = new HashMap<>();
+
     private static void registerTimeline() {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTicks() % 20 != 7) {

@@ -65,6 +65,15 @@ public final class Configs {
         public static final ConfigBoolean REMEMBER_CONTAINERS = new ConfigBoolean("materialshareRememberContainers", true,
                 "Remembers what the containers you open hold (in a file of your own, per server), so the hotkey can find missing items in them.",
                 "Remember opened containers");
+        public static final ConfigBoolean NUDGE_CARRIED = new ConfigBoolean("materialshareNudgeCarried", true,
+                "Tells you once when you carry at least what is left of an item of the selected schematic (yours, or one nobody collects).",
+                "Tell me when I carry enough");
+        public static final ConfigBoolean SHOW_PROJECT_CHAT = new ConfigBoolean("materialshareShowProjectChat", true,
+                "Shows the chat messages of the projects you take part in (or have selected) in the game chat.",
+                "Show the project chat");
+        public static final ConfigBoolean SHOW_WELCOME = new ConfigBoolean("materialshareShowWelcome", true,
+                "When you come back after 30 minutes or more, shows what happened in your projects while you were away.",
+                "Show what happened while I was away");
         public static final ConfigBoolean COUNT_PLACED = new ConfigBoolean("materialshareCountPlaced", true,
                 "Counts the correctly placed blocks of the selected schematic in the loaded chunks and shares the numbers with everybody.",
                 "Count and share the placed blocks");
@@ -85,7 +94,7 @@ public final class Configs {
                 "Amount changed per wheel step with Shift held (64 = one stack).");
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(SHOW_OVERLAY, SHOW_FACES,
-                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_TASKS_HUD, SHOW_STORAGE, SHOW_SITE, SITE_DISTANCE, SITE_STATE, SITE_EXTRA, REMEMBER_CONTAINERS, COUNT_PLACED, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
+                SHOW_TOOLTIPS, HIGHLIGHT_DONE_ROWS, CLICK_SOUNDS, AUTO_SELECT_PROJECT, NOTIFY_DONE, NOTIFY_CHAT, NOTIFY_ONLY_MINE, NOTIFY_ASSIGNED, SHOW_DELIVERY, WHEEL_NEEDS_CTRL, SHOW_INTRO, SHOW_HUD, HUD_LINES, SHOW_TASKS_HUD, SHOW_STORAGE, SHOW_SITE, SITE_DISTANCE, SITE_STATE, SITE_EXTRA, REMEMBER_CONTAINERS, NUDGE_CARRIED, SHOW_PROJECT_CHAT, SHOW_WELCOME, COUNT_PLACED, SHOW_STACKS, AUTO_IMPORT, COUNT_ENDER, UI_ANIMATIONS, WHEEL_STEP,
                 WHEEL_STEP_SHIFT);
 
         private Generic() {
