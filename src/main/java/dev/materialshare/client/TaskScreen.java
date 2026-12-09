@@ -86,6 +86,12 @@ class TaskScreen extends SearchListScreen<Task> {
         if (t.coal() > 0) {
             text.append("  ").append(Lang.t("tasks.coal", t.coal()));
         }
+        if (t.kind() == Task.Kind.GATHER) {
+            List<String> ways = dev.materialshare.common.Acquire.texts(t.output(), Lang.TRANSLATOR, UiText::itemName);
+            if (!ways.isEmpty()) {
+                text.append("  §7").append(Lang.t("acquire.title")).append(" ").append(String.join(" / ", ways));
+            }
+        }
         return text.toString();
     }
 

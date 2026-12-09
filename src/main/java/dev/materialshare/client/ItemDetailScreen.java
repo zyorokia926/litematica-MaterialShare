@@ -50,6 +50,10 @@ class ItemDetailScreen extends GridScreen {
         if (!e.substitute().isEmpty()) {
             sb.append("\n").append(Lang.t("row.substitute", UiText.escapeFormat(e.substitute())));
         }
+        List<String> ways = dev.materialshare.common.Acquire.texts(itemId, Lang.TRANSLATOR, UiText::itemName);
+        if (!ways.isEmpty()) {
+            sb.append("\n§7").append(Lang.t("acquire.title")).append(" ").append(String.join(" / ", ways));
+        }
         return sb.toString();
     }
 
@@ -63,7 +67,9 @@ class ItemDetailScreen extends GridScreen {
                 Cell.when(has, e != null && e.priority() ? Lang.t("detail.unpriority") : Lang.t("detail.priority"), Lang.t("iteminfo.priority.tip"),
                         () -> ClientNet.sendItemInfo(project, itemId, !entry().priority()), gone),
                 Cell.when(has, Lang.t("detail.substitute"), Lang.t("detail.substitute.tip"), () -> editText(me), gone),
-                Cell.when(has, Lang.t("detail.split"), Lang.t("detail.split.tip"), () -> openGui(new SplitScreen(me, project, itemId, 0, "")), gone))));
+                Cell.when(has, Lang.t("detail.split"), Lang.t("detail.split.tip"), () -> openGui(new SplitScreen(me, project, itemId, 0, "")), gone),
+                Cell.when(RecipeViewers.available(), Lang.t("recipe.show"), Lang.t("recipe.show.tip"), () -> RecipeViewers.showOrSay(itemId),
+                        Lang.t("recipe.nomod")))));
     }
 
     private void editText(Screen me) {

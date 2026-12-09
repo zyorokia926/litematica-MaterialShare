@@ -121,7 +121,7 @@ class BreakdownScreen extends NeoScreen implements NoWheelClick {
                 }
             }
         }
-        return wanted;
+        return BreakdownPrefs.of(project).scale(wanted);
     }
 
     /** "×200" and, for what stacks, how many stacks that is. The colour codes keep the amount easy to find. */
@@ -144,10 +144,10 @@ class BreakdownScreen extends NeoScreen implements NoWheelClick {
             "§e" + (remainingOnly ? Lang.t("breakdown.mode.remaining") : Lang.t("breakdown.mode.all")),
             "§d" + (flat ? Lang.t("breakdown.map.flat.on") : Lang.t("breakdown.map.flat.off")),
             "§b" + Lang.t("breakdown.map.list"),
-            "§7" + Lang.t("breakdown.map.reset"), "§a＋", "§c－"};
+            "§7" + Lang.t("breakdown.map.reset"), "§a＋", "§c－", "§d" + Lang.t("breakdown.times", BreakdownPrefs.of(project).times)};
         String[] tips = {Lang.t("breakdown.mode.tip"), Lang.t("breakdown.map.flat.tip"), Lang.t("breakdown.map.list.tip"),
-            Lang.t("breakdown.map.reset.tip"), Lang.t("breakdown.map.zoomin.tip"), Lang.t("breakdown.map.zoomout.tip")};
-        int[] colors = {MODE_COLOR, FLAT_COLOR, VIEW_COLOR, RESET_COLOR, 0xFF55FF55, 0xFFFF5555};
+            Lang.t("breakdown.map.reset.tip"), Lang.t("breakdown.map.zoomin.tip"), Lang.t("breakdown.map.zoomout.tip"), Lang.t("breakdown.times.tip")};
+        int[] colors = {MODE_COLOR, FLAT_COLOR, VIEW_COLOR, RESET_COLOR, 0xFF55FF55, 0xFFFF5555, FLAT_COLOR};
         Runnable[] actions = {
             () -> {
                 remainingOnly = !remainingOnly;
@@ -164,10 +164,16 @@ class BreakdownScreen extends NeoScreen implements NoWheelClick {
                 zoom = 1.0F;
             },
             () -> zoomBy(1.25F, areaX + areaW / 2.0, areaY + areaH / 2.0),
-            () -> zoomBy(1 / 1.25F, areaX + areaW / 2.0, areaY + areaH / 2.0)};
+            () -> zoomBy(1 / 1.25F, areaX + areaW / 2.0, areaY + areaH / 2.0),
+            () -> {
+                var options = BreakdownPrefs.of(project);
+                options.times = options.nextTimes();
+                BreakdownPrefs.save();
+                openGui(new BreakdownScreen(getParent(), project, 0, query));
+            }};
         int rowY = y;
         for (int i = 0; i < labels.length; i++) {
-            int w = i >= 4 ? 24 : Lang.buttonWidth(this, labels[i], 40);
+            int w = i == 4 || i == 5 ? 24 : Lang.buttonWidth(this, labels[i], 40);
             if (x + w > this.width - 12 && x > 12) {
                 x = 12;
                 rowY += 26;
@@ -208,7 +214,7 @@ class BreakdownScreen extends NeoScreen implements NoWheelClick {
     private void build() {
         TextRenderer font = MinecraftClient.getInstance().textRenderer;
         Map<String, Integer> wanted = wanted();
-        Breakdown.Recipes recipes = RecipeAdapter.recipes(wanted.keySet());
+        Breakdown.Recipes recipes = RecipeAdapter.recipes(wanted.keySet(), BreakdownPrefs.of(project));
         root = new Placed(Kind.ROOT, null, project, "§e" + wanted.size() + Lang.t("breakdown.node.kinds"), null);
         List<BreakdownTree.Node> trees = new ArrayList<>();
         for (Map.Entry<String, Integer> item : wanted.entrySet()) {
@@ -395,12 +401,14 @@ class BreakdownScreen extends NeoScreen implements NoWheelClick {
         dev.materialshare.McClientCompat.endMapTransform();
         dev.materialshare.NeoGfx.unclip();
         drawScrollbars(matrices);
+        lastHovered = inArea(mouseX, mouseY) ? hovered[0] : null;
         if (hovered[0] != null && inArea(mouseX, mouseY)) {
             tooltip(matrices, hovered[0], mouseX, mouseY);
         }
     }
 
     private static final int BAR = 6;
+    private Placed lastHovered;
 
     private boolean tallerThanArea() {
         return scaledH() > areaH;
@@ -447,6 +455,16 @@ class BreakdownScreen extends NeoScreen implements NoWheelClick {
 
     @Override
     public boolean onMouseClicked(int mouseX, int mouseY, int mouseButton) {
+        if (mouseButton == 1 && inArea(mouseX, mouseY) && lastHovered != null && lastHovered.kind != Kind.ROOT) {
+            // right click: leave the item out of the breakdown (or count it again)
+            var options = BreakdownPrefs.of(project);
+            if (!options.ignored.remove(lastHovered.itemId)) {
+                options.ignored.add(lastHovered.itemId);
+            }
+            BreakdownPrefs.save();
+            openGui(new BreakdownScreen(getParent(), project, 0, query));
+            return true;
+        }
         if (mouseButton == 0 && inArea(mouseX, mouseY)) {
             if (tallerThanArea() && mouseX >= areaX + areaW - BAR - 2) {
                 dragBar = 1;
@@ -553,6 +571,9 @@ class BreakdownScreen extends NeoScreen implements NoWheelClick {
             }
             if (n.raw()) {
                 lines.add(dev.materialshare.McCompat.literal("§a" + Lang.t("breakdown.node.raw")));
+                for (String way : dev.materialshare.common.Acquire.texts(p.itemId, Lang.TRANSLATOR, UiText::itemName)) {
+                    lines.add(dev.materialshare.McCompat.literal("§7· " + way));
+                }
             } else {
                 lines.add(dev.materialshare.McCompat.literal("§b" + Lang.t("breakdown.node.crafts", n.crafts())));
                 if (n.leftover() > 0) {
@@ -561,6 +582,8 @@ class BreakdownScreen extends NeoScreen implements NoWheelClick {
             }
         }
         if (p.kind != Kind.ROOT) {
+            boolean left = BreakdownPrefs.of(project).ignored.contains(p.itemId);
+            lines.add(dev.materialshare.McCompat.literal("§8" + (left ? Lang.t("breakdown.map.unignore") : Lang.t("breakdown.map.ignore"))));
             for (dev.materialshare.common.Packets.Offer offer : ClientProjectCache.surplusOf(this.project, p.itemId)) {
                 lines.add(dev.materialshare.McCompat.literal("§d" + Lang.t("row.surplus", ClientProjectCache.nameOf(offer.player()), offer.count())));
             }

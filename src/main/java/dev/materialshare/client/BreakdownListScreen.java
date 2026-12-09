@@ -31,13 +31,26 @@ class BreakdownListScreen extends SearchListScreen<Map.Entry<String, Integer>> {
                 }
             }
         }
-        return wanted;
+        return BreakdownPrefs.of(project).scale(wanted);
+    }
+
+    private Map<String, Integer> totals() {
+        Map<String, Integer> wanted = wanted();
+        var options = BreakdownPrefs.of(project);
+        return options.strip(Breakdown.expand(wanted, RecipeAdapter.recipes(wanted.keySet(), options)));
     }
 
     @Override
     List<Map.Entry<String, Integer>> candidates() {
-        Map<String, Integer> wanted = wanted();
-        return Breakdown.sorted(Breakdown.expand(wanted, RecipeAdapter.recipes(wanted.keySet())));
+        List<Map.Entry<String, Integer>> rows = new java.util.ArrayList<>(Breakdown.sorted(totals()));
+        for (String ignored : BreakdownPrefs.of(project).ignored) {
+            rows.add(Map.entry(ignored, 0)); // listed last, to bring them back
+        }
+        return rows;
+    }
+
+    private boolean ignored(Map.Entry<String, Integer> e) {
+        return BreakdownPrefs.of(project).ignored.contains(e.getKey());
     }
 
     @Override
@@ -47,16 +60,39 @@ class BreakdownListScreen extends SearchListScreen<Map.Entry<String, Integer>> {
 
     @Override
     String detailOf(Map.Entry<String, Integer> e) {
+        if (ignored(e)) {
+            return "§8" + Lang.t("breakdown.ignored");
+        }
+        java.util.List<String> ways = dev.materialshare.common.Acquire.texts(e.getKey(), Lang.TRANSLATOR, UiText::itemName);
         int stack = RecipeAdapter.stackSize(e.getKey());
         String stacks = Stacks.format(e.getValue(), stack, Lang.TRANSLATOR);
         double boxes = Stacks.shulkers(e.getValue(), stack);
         return String.valueOf(e.getValue()) + (stacks.isEmpty() ? "" : "  (" + stacks + ")")
-                + (boxes > 0 ? "  ·  " + Lang.t("row.shulker", boxes) : "");
+                + (boxes > 0 ? "  ·  " + Lang.t("row.shulker", boxes) : "")
+                + (ways.isEmpty() ? "" : "  ·  §7" + Lang.t("acquire.title") + " " + String.join(" / ", ways));
     }
 
     @Override
     List<Act<Map.Entry<String, Integer>>> actionsFor(Map.Entry<String, Integer> e) {
-        return List.of();
+        List<Act<Map.Entry<String, Integer>>> acts = new java.util.ArrayList<>();
+        if (ignored(e)) {
+            acts.add(new Act<>(Lang.t("breakdown.unignore"), Lang.t("breakdown.unignore.tip"), x -> toggleIgnore(x.getKey())));
+        } else {
+            acts.add(new Act<>(Lang.t("breakdown.ignore"), Lang.t("breakdown.ignore.tip"), x -> toggleIgnore(x.getKey())));
+        }
+        if (RecipeViewers.available()) {
+            acts.add(new Act<>(Lang.t("recipe.show"), Lang.t("recipe.show.tip"), x -> RecipeViewers.showOrSay(x.getKey())));
+        }
+        return acts;
+    }
+
+    private void toggleIgnore(String item) {
+        var options = BreakdownPrefs.of(project);
+        if (!options.ignored.remove(item)) {
+            options.ignored.add(item);
+        }
+        BreakdownPrefs.save();
+        openGui(reopen(page, query));
     }
 
     @Override
@@ -68,7 +104,15 @@ class BreakdownListScreen extends SearchListScreen<Map.Entry<String, Integer>> {
                             openGui(reopen(0, query));
                         }),
                 new Head("§b" + Lang.t("breakdown.list.map"), Lang.t("breakdown.list.map.tip"),
-                        () -> openGui(new BreakdownScreen(getParent(), project, 0, ""))));
+                        () -> openGui(new BreakdownScreen(getParent(), project, 0, ""))),
+                new Head("§d" + Lang.t("breakdown.times", BreakdownPrefs.of(project).times), Lang.t("breakdown.times.tip"), () -> {
+                    var options = BreakdownPrefs.of(project);
+                    options.times = options.nextTimes();
+                    BreakdownPrefs.save();
+                    openGui(reopen(0, query));
+                }),
+                new Head("§a" + Lang.t("breakdown.choice"), Lang.t("breakdown.choice.tip"),
+                        () -> openGui(new TagChoiceScreen(this, project, TagChoiceScreen.usedBy(totals(), wanted()), 0, ""))));
     }
 
     @Override

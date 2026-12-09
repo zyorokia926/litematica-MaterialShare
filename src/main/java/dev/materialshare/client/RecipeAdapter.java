@@ -28,7 +28,20 @@ final class RecipeAdapter {
      * {@code preferred} are the items the project needs: where a recipe accepts several items (any planks), one that
      * is in the project is taken, so the result stays in the kinds the build uses.
      */
+    /** The slots that take any of several items seen by the last look at the recipes: first item to all of them. */
+    private static final Map<String, List<String>> GROUPS = new LinkedHashMap<>();
+
+    static Map<String, List<String>> groups() {
+        return GROUPS;
+    }
+
     static Breakdown.Recipes recipes(Set<String> preferred) {
+        return recipes(preferred, null);
+    }
+
+    /** With the player's options of a project: their choices in such slots, and the items they left out. */
+    static Breakdown.Recipes recipes(Set<String> preferred, dev.materialshare.common.BreakdownOptions options) {
+        dev.materialshare.common.BreakdownOptions use = options == null ? new dev.materialshare.common.BreakdownOptions() : options;
         MinecraftClient client = MinecraftClient.getInstance();
         Map<String, List<Breakdown.Recipe>> byOutput = new HashMap<>();
         if (client.world != null) {
@@ -44,17 +57,17 @@ final class RecipeAdapter {
                     if (ingredient.isEmpty()) {
                         continue;
                     }
-                    String chosen = null;
+                    List<String> ids = new ArrayList<>();
                     for (ItemStack stack : ingredient.getMatchingStacks()) {
                         String id = dev.materialshare.McCompat.itemId(stack.getItem()).toString();
-                        if (chosen == null) {
-                            chosen = id;
-                        }
-                        if (preferred.contains(id)) {
-                            chosen = id;
-                            break;
+                        if (!ids.contains(id)) {
+                            ids.add(id);
                         }
                     }
+                    if (ids.size() > 1) {
+                        GROUPS.putIfAbsent(ids.get(0), List.copyOf(ids));
+                    }
+                    String chosen = use.pick(ids, preferred);
                     if (chosen == null) {
                         usable = false;
                         break;
@@ -67,6 +80,7 @@ final class RecipeAdapter {
                 }
             }
         }
-        return id -> byOutput.getOrDefault(id, List.of());
+        Breakdown.Recipes base = id -> byOutput.getOrDefault(id, List.of());
+        return options == null ? base : options.wrap(base);
     }
 }
