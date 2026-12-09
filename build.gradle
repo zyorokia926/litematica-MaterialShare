@@ -2,7 +2,9 @@ plugins {
     id 'fabric-loom' version '1.11.8'
 }
 
-version = project.mod_version
+// the jar is litematica-materialshare-<mod_version>+<minecraft_version>.jar for every version, the main build (1.19.4) included;
+// ports/build.py already writes mod_version=<mod_version>+<mc> for the other versions
+version = project.mod_version.contains('+') ? project.mod_version : "${project.mod_version}+${project.minecraft_version}"
 group = project.maven_group
 
 repositories {
