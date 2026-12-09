@@ -1,0 +1,50 @@
+// The Paper plugin that relays MaterialShare on a Paper server (no Fabric there). It compiles the mod's shared code
+// (src/main/java/dev/materialshare/common) with small stand-ins for the two Minecraft classes that code uses.
+plugins {
+    id 'java'
+}
+
+group = 'dev.materialshare'
+version = '0.11.0'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:1.19.4-R0.1-SNAPSHOT'
+}
+
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+// the shared code, copied as it is (ModRequirements is left out: it asks the Fabric side which mods are there)
+def commonSrc = layout.buildDirectory.dir('commonSrc')
+tasks.register('copyCommon', Sync) {
+    from('../src/main/java') {
+        include 'dev/materialshare/common/**'
+        exclude 'dev/materialshare/common/ModRequirements.java'
+    }
+    into commonSrc
+}
+tasks.named('compileJava') { dependsOn 'copyCommon' }
+
+sourceSets {
+    main {
+        java {
+            srcDirs = ['src', 'stub', commonSrc]
+        }
+        resources {
+            srcDirs = ['res']
+        }
+    }
+}
+
+jar {
+    archiveFileName = "litematica-materialshare-paper-${version}+1.19.4.jar"
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

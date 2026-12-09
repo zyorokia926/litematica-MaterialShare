@@ -1070,5 +1070,7 @@
   "litematica_materialshare.deadline.clear": "期限なしに",
   "litematica_materialshare.deadline.clear.tip": "期限をなくします",
   "litematica_materialshare.deadline.help": "期限が過ぎても 1 個も集めていない人は、サーバーが担当を外します(1 分ごとに確かめます)。集めた分があれば外れません",
-  "litematica_materialshare.deadline.empty": "この素材には担当者がいません"
+  "litematica_materialshare.deadline.empty": "この素材には担当者がいません",
+  "litematica_materialshare.paper.limited": "このサーバー(Paper)では使えません(世界を読む機能です)",
+  "litematica_materialshare.paper.notice": "このサーバーは Paper の中継プラグインです。担当・集めた数・履歴・余り・作業カード・チャットは使えます。保管場所、置いた数、ゾーン、融通、ウェブ画面、再生などは使えません"
 }

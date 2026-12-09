@@ -1,0 +1,6 @@
+name: MaterialShare
+version: 0.11.0
+main: dev.materialshare.paper.MaterialSharePaper
+api-version: '1.19'
+description: Relays Litematica MaterialShare (projects, assignments, counts, history, spare items, work cards, chat) on a Paper server.
+authors: [zyorokia926]

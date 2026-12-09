@@ -1207,4 +1207,26 @@ public final class Packets {
         }
         return out;
     }
+
+    /**
+     * Server to one player, only from the Paper plugin: the features it cannot offer (they need the world), so the
+     * client greys them out. A server with the mod never sends it.
+     */
+    public static final Identifier SERVER_LIMITS = id("server_limits");
+    public static final java.util.List<String> PAPER_LIMITS = java.util.List.of("storage", "zones", "trade", "placed", "web",
+            "discord", "chest", "replay", "positions", "eta", "release", "welcome");
+
+    public static void writeServerLimits(PacketByteBuf buf, java.util.List<String> list) {
+        buf.writeVarInt(Math.min(list.size(), 64));
+        list.stream().limit(64).forEach(s -> buf.writeString(s, MAX_STRING));
+    }
+
+    public static java.util.List<String> readServerLimits(PacketByteBuf buf) {
+        int n = Math.min(buf.readVarInt(), 64);
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            out.add(buf.readString(MAX_STRING));
+        }
+        return out;
+    }
 }

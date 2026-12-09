@@ -71,11 +71,13 @@ class ProjectToolsScreen extends GridScreen {
         view.add(Cell.of(Lang.t("act.feed"), Lang.t("act.feed.tip"), () -> openGui(FeedScreen.open(me))));
         view.add(Cell.when(has, Lang.t("act.surplus", has ? ClientProjectCache.surplus(p.name()).size() : 0),
                 Lang.t("act.surplus.tip"), () -> openGui(new SurplusScreen(me, p.name(), 0, "")), need));
-        view.add(Cell.of(Lang.t("act.trade"), Lang.t("act.trade.tip"), () -> openGui(TradeScreen.open(me, has ? p.name() : ""))));
-        view.add(Cell.when(has, Lang.t("act.storage", has ? ClientProjectCache.storage(p.name()).areas().size() : 0),
-                Lang.t("act.storage.tip"), () -> openGui(new StorageScreen(me, p.name(), 0, "")), need));
-        view.add(Cell.when(has, Lang.t("act.zones", has ? ClientProjectCache.zones(p.name()).size() : 0),
-                Lang.t("act.zones.tip"), () -> openGui(new ZoneScreen(materialList, me, p.name(), 0, "")), need));
+        String paper = Lang.t("paper.limited");
+        view.add(Cell.when(!ClientExtras.limited("trade"), Lang.t("act.trade"), Lang.t("act.trade.tip"),
+                () -> openGui(TradeScreen.open(me, has ? p.name() : "")), paper));
+        view.add(Cell.when(has && !ClientExtras.limited("storage"), Lang.t("act.storage", has ? ClientProjectCache.storage(p.name()).areas().size() : 0),
+                Lang.t("act.storage.tip"), () -> openGui(new StorageScreen(me, p.name(), 0, "")), has ? paper : need));
+        view.add(Cell.when(has && !ClientExtras.limited("zones"), Lang.t("act.zones", has ? ClientProjectCache.zones(p.name()).size() : 0),
+                Lang.t("act.zones.tip"), () -> openGui(new ZoneScreen(materialList, me, p.name(), 0, "")), has ? paper : need));
         view.add(Cell.when(has, Lang.t("act.preview3d"), Lang.t("act.preview3d.tip"),
                 () -> openGui(new Preview3dScreen(materialList, me, p.name())), need));
         view.add(Cell.when(has, Lang.t("act.breakdown"), Lang.t("act.breakdown.tip"), () -> openGui(new BreakdownScreen(me, p.name(), 0, "")), need));

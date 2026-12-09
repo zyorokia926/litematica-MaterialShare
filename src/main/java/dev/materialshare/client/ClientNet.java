@@ -137,6 +137,10 @@ public final class ClientNet implements ClientModInitializer {
             client.execute(() -> ClientProjectCache.setSurplus(list));
         });
 
+        dev.materialshare.McClientNet.receive(Packets.SERVER_LIMITS, (client, handler, buf, sender) -> {
+            var list = Packets.readServerLimits(buf);
+            client.execute(() -> ClientExtras.setLimits(list));
+        });
         dev.materialshare.McClientNet.receive(Packets.ETA, (client, handler, buf, sender) -> {
             var list = Packets.readEta(buf);
             client.execute(() -> ClientExtras.setEta(list));

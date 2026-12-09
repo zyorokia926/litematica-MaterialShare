@@ -13,6 +13,8 @@ public final class ClientExtras {
     private static List<Packets.Position> positions = List.of();
     private static long positionsAt;
     private static int version;
+    /** The features the server cannot offer (a Paper server: what needs the world). Empty on a server with the mod. */
+    private static java.util.Set<String> limits = java.util.Set.of();
 
     private ClientExtras() {
     }
@@ -65,7 +67,21 @@ public final class ClientExtras {
         return System.currentTimeMillis() - positionsAt > 3000 ? List.of() : positions;
     }
 
+    static boolean limited(String feature) {
+        return limits.contains(feature);
+    }
+
+    static void setLimits(List<String> list) {
+        limits = java.util.Set.copyOf(list);
+        version++;
+        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        if (player != null && !list.isEmpty()) {
+            player.sendMessage(dev.materialshare.McCompat.literal("§e[MaterialShare] " + Lang.t("paper.notice")), false);
+        }
+    }
+
     static void clear() {
+        limits = java.util.Set.of();
         ETA.clear();
         RULES.clear();
         positions = List.of();
