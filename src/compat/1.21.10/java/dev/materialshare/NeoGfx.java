@@ -89,11 +89,11 @@ public final class NeoGfx {
     /** Triangles as quads (the last corner twice) for the GUI pipeline. */
     private record Tris(int[] v, ScreenRect scissor) implements SimpleGuiElementRenderState {
         @Override
-        public void setupVertices(VertexConsumer vc, float z) {
+        public void setupVertices(VertexConsumer vc) {
             for (int i = 0; i + 8 < v.length; i += 9) {
                 for (int k = 0; k < 4; k++) {
                     int o = i + Math.min(k, 2) * 3;
-                    vc.vertex(Float.intBitsToFloat(v[o]), Float.intBitsToFloat(v[o + 1]), z).color(v[o + 2]);
+                    vc.vertex(Float.intBitsToFloat(v[o]), Float.intBitsToFloat(v[o + 1]), 0f).color(v[o + 2]);
                 }
             }
         }
