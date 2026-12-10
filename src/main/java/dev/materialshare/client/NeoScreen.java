@@ -148,7 +148,9 @@ public abstract class NeoScreen extends GuiBase {
     @Override
     public <T extends GuiTextFieldGeneric> TextFieldWrapper<T> addTextField(T field, ITextFieldListener<T> listener) {
         TextFieldWrapper<T> w = super.addTextField(field, listener);
-        field.setDrawsBackground(false);
+        if (NeoTheme.NEON) {
+            field.setDrawsBackground(false);
+        }
         navFields.add(w);
         return w;
     }
@@ -313,6 +315,13 @@ public abstract class NeoScreen extends GuiBase {
 
     @Override
     protected void drawTextFields(int mouseX, int mouseY, MatrixStack matrices) {
+        if (!NeoTheme.NEON) {
+            // the plain look: malilib's (the game's) text boxes
+            for (TextFieldWrapper<? extends GuiTextFieldGeneric> w : navFields) {
+                w.draw(mouseX, mouseY, matrices);
+            }
+            return;
+        }
         // a text box of the new look: a dark well with a soft edge that lights up while typing, and a magnifier
         float line = contentLine();
         long now = NeoAnim.now();

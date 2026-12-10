@@ -99,6 +99,10 @@ public class NeoButton extends ButtonGeneric {
     /** The hover text in the new look ({@link NeoTooltip}), not malilib's box. */
     @Override
     public void postRenderHovered(int mouseX, int mouseY, boolean selected, MatrixStack matrices) {
+        if (!NeoTheme.NEON) {
+            super.postRenderHovered(mouseX, mouseY, selected, matrices);
+            return;
+        }
         if (hasHoverText() && isMouseOver()) {
             NeoTooltip.draw(matrices, getHoverStrings(), mouseX, mouseY);
         }
@@ -106,6 +110,14 @@ public class NeoButton extends ButtonGeneric {
 
     @Override
     public void render(int mouseX, int mouseY, boolean selected, MatrixStack matrices) {
+        if (!NeoTheme.NEON) {
+            // the plain look: malilib's own button (the game's button), with the keyboard's choice framed in white
+            super.render(mouseX, mouseY, selected, matrices);
+            if (visible && NeoScreen.isKeyboardFocus(this)) {
+                plainFocus(matrices, x, y, width, height);
+            }
+            return;
+        }
         if (!visible) {
             return;
         }
@@ -134,8 +146,30 @@ public class NeoButton extends ButtonGeneric {
         paint(matrices, font, x, y, width, height, display, true, hovered, false, mouseX, mouseY, null, false);
     }
 
+    /** A white frame around the button chosen with the keyboard (the plain look). */
+    private static void plainFocus(MatrixStack matrices, int x, int y, int width, int height) {
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
+        NeoPaint.frame(x - 1, y - 1, x + width + 1, y + height + 1, 1, 0xFFFFFFFF, 0xFFFFFFFF);
+        NeoGfx.end();
+    }
+
+    /** A button in the plain look anywhere (a chip in a row of Litematica's list): malilib's own button drawn there. */
+    private static void plain(MatrixStack matrices, int x, int y, int width, int height, String display, boolean enabled,
+                              boolean focused, int mouseX, int mouseY) {
+        ButtonGeneric b = new ButtonGeneric(x, y, width, height, display);
+        b.setEnabled(enabled);
+        b.render(mouseX, mouseY, false, matrices);
+        if (focused) {
+            plainFocus(matrices, x, y, width, height);
+        }
+    }
+
     private static void paint(MatrixStack matrices, TextRenderer font, int x, int y, int width, int height, String display,
                               boolean enabled, boolean hovered, boolean focused, int mouseX, int mouseY, Boolean toggle, boolean entrance) {
+        if (!NeoTheme.NEON) {
+            plain(matrices, x, y, width, height, display, enabled, focused, mouseX, mouseY);
+            return;
+        }
         long now = NeoAnim.now();
         boolean anim = NeoAnim.on();
         NeoAnim.State s = NeoAnim.state(key(x, y, width, height), FRESH);

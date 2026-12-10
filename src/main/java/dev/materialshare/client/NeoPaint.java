@@ -5,6 +5,8 @@ import dev.materialshare.NeoGfx;
 /**
  * Shapes of the new look, made of the triangles of {@link NeoGfx} (call them between {@code NeoGfx.begin} and
  * {@code NeoGfx.end}): rounded rectangles with a colour per corner, soft halos (glow and shadow), rings and discs.
+ * In the plain look ({@link NeoTheme#NEON} false) the rounded shapes are square, rings are thin square frames, and the
+ * glows (halos, discs that fade out) are not drawn.
  */
 final class NeoPaint {
     private NeoPaint() {
@@ -89,6 +91,10 @@ final class NeoPaint {
         if (x2 <= x1 || y2 <= y1) {
             return;
         }
+        if (!NeoTheme.NEON) {
+            quad(x1, y1, x2, y2, tl, tr, bl, br);
+            return;
+        }
         float[] p = outline(x1, y1, x2, y2, r);
         float cx = (x1 + x2) / 2.0F;
         float cy = (y1 + y2) / 2.0F;
@@ -111,7 +117,7 @@ final class NeoPaint {
 
     /** A band around a rounded rectangle, from {@code inner} at its edge to {@code outer} {@code spread} further out. */
     static void halo(float x1, float y1, float x2, float y2, float r, float spread, int inner, int outer) {
-        if (x2 <= x1 || y2 <= y1 || spread <= 0.0F) {
+        if (x2 <= x1 || y2 <= y1 || spread <= 0.0F || !NeoTheme.NEON) {
             return;
         }
         float[] a = outline(x1, y1, x2, y2, r, SCRATCH_A);
@@ -125,10 +131,42 @@ final class NeoPaint {
         if (x2 - x1 <= 2 * t || y2 - y1 <= 2 * t) {
             return;
         }
+        if (!NeoTheme.NEON && r < Math.min(x2 - x1, y2 - y1) / 2.0F - 0.5F) {
+            // a frame stays square in the plain look (a ring around a round thing, as the compass, stays round)
+            frame(x1, y1, x2, y2, Math.max(1.0F, Math.round(t)), left, right);
+            return;
+        }
         float rr = Math.min(r, Math.min(x2 - x1, y2 - y1) / 2.0F);
         float[] a = outline(x1, y1, x2, y2, rr, SCRATCH_A);
         float[] b = outline(x1 + t, y1 + t, x2 - t, y2 - t, Math.max(0.0F, rr - t), SCRATCH_B);
         strip(a, b, left, right, left, right, x1, y1, x2, y2, true);
+    }
+
+    /** A square frame {@code t} thick along the inside of the rectangle, its colour going from left to right. */
+    static void frame(float x1, float y1, float x2, float y2, float t, int left, int right) {
+        hgrad(x1, y1, x2, y1 + t, left, right);
+        hgrad(x1, y2 - t, x2, y2, left, right);
+        rect(x1, y1 + t, x1 + t, y2 - t, left);
+        rect(x2 - t, y1 + t, x2, y2 - t, right);
+    }
+
+    /**
+     * The game's own tooltip box around the rectangle (x1, y1)-(x2, y2) (the text area plus its padding): a nearly black
+     * purple face with corners cut off and a purple frame that darkens downwards.
+     */
+    static void tooltipBox(float x1, float y1, float x2, float y2) {
+        int bg = 0xF0100010;
+        int top = 0x505000FF;
+        int bottom = 0x5028007F;
+        rect(x1, y1 - 1, x2, y1, bg);
+        rect(x1, y2, x2, y2 + 1, bg);
+        rect(x1, y1, x2, y2, bg);
+        rect(x1 - 1, y1, x1, y2, bg);
+        rect(x2, y1, x2 + 1, y2, bg);
+        vgrad(x1, y1 + 1, x1 + 1, y2 - 1, top, bottom);
+        vgrad(x2 - 1, y1 + 1, x2, y2 - 1, top, bottom);
+        rect(x1, y1, x2, y1 + 1, top);
+        rect(x1, y2 - 1, x2, y2, bottom);
     }
 
     /** Joins two outlines of the same length; colours by place (byX) or inner = a / outer = b. */
@@ -148,7 +186,7 @@ final class NeoPaint {
 
     /** A disc, {@code centre} in the middle and {@code edge} at the rim (soft light when the edge is clear). */
     static void disc(float cx, float cy, float radius, int centre, int edge) {
-        if (radius <= 0.0F) {
+        if (radius <= 0.0F || (!NeoTheme.NEON && (edge >>> 24) == 0)) {
             return;
         }
         int seg = Math.max(16, Math.min(48, (int) (radius / 2)));

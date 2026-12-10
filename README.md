@@ -423,7 +423,7 @@
 > - 開いているあいだは、同じ世界にいる仲間(MOD を入れた人)の位置を 1 秒ごとに受け取り、立っている場所に顔と名前を出します。設計図を回転・反転して置いていても、設計図の上の正しい場所に出ます。
 > - 左上の[再生]は、使い方の「時間をさかのぼって再生する」を見てください。
 >
-> ⚠️ **ver ごとの注意**: 3D プレビューは、Minecraft 1.16〜1.21.4 で使えます。1.21.5 以降(26.x を含む)では、まだ使えません([3D プレビュー]のボタンは灰色になります)。1.16.x では、表示が出るときのフェードと、光の点滅がありません。
+> ⚠️ **ver ごとの注意**: 3D プレビューは、Minecraft 1.16〜1.21.4 で使えます。1.21.5 以降(26.x を含む)では、まだ使えません([3D プレビュー]のボタンは灰色になります)。
 >
 > </details>
 
@@ -529,7 +529,7 @@
 >
 > - 設定は、Litematica のメインメニューの「MaterialShare 設定」、設計図の画面の[設定]、Mod Menu から開けます。
 > - 担当の列や顔の表示、ツールチップ、完了や割り当ての通知、ホイールの増減量、納品の段階を使うか、HUD(残り表示)とその位置、HUD に作業カードを出すか、保管場所の表示、エンダーチェストも数えるか、などを変えられます。
-> - 画面のアニメーション(画面が移り変わるときの光の線、ボタンの光、押したときの波、数字が変わるときの動き、確認画面が開いて畳まれる動き、完成の知らせの紙吹雪)は、「Animate the screens」で止められます(見た目だけで、遊びには関係しません)。キーボードでも操作できます: Tab / Shift+Tab でボタンや入力欄を順に選び、矢印キーで隣のボタンへ、Enter か Space で押します。
+> - キーボードでも操作できます: Tab / Shift+Tab でボタンや入力欄を順に選び、矢印キーで隣のボタンへ、Enter か Space で押します。
 > - 「ホットキー」のタブでは、設定画面、設計図画面、原材料、担当列の切り替え、残り表示の切り替え、持っているアイテムを担当にする、元に戻す、絞り込みの切り替え、保管場所の角A・B、角の印を消す、使い方、のキーを決められます。
 > - 現場を担当者の色で塗る表示、その範囲、置いた数を数えて共有するかも、ここで変えます(ホットキー「現場の色の表示を切り替える」もあります)。
 > - 新しい設定: 足りるだけ持っていたら知らせる、設計図のチャットを出す、いない間の動きを知らせる、持ち物の横に足りない素材、HUD に揃う日の見込み、開けた容器を覚える、向きや状態の違いも示す、余計なブロックも示す。新しいホットキー: 覚えた容器から探す。
@@ -1187,7 +1187,7 @@ Press an entry to open its explanation and pictures.
 > - While it is open, the places of your teammates in the same world (with the mod) come in every second: their faces and names show where they stand, at the right place on the model even when the schematic is placed turned or mirrored.
 > - For Replay at the top left, see the page Replay the past.
 >
-> ⚠️ **Note for some versions**: The 3D preview works on Minecraft 1.16 to 1.21.4. From 1.21.5 on (26.x included) it is not available yet (the [3D preview] button is grey). On 1.16.x it has no fade-in and the glow does not pulse.
+> ⚠️ **Note for some versions**: The 3D preview works on Minecraft 1.16 to 1.21.4. From 1.21.5 on (26.x included) it is not available yet (the [3D preview] button is grey).
 >
 > </details>
 
@@ -1293,7 +1293,7 @@ Press an entry to open its explanation and pictures.
 >
 > - The settings open from "MaterialShare settings" in Litematica's main menu, from [Settings] on the schematic screen, and from Mod Menu.
 > - You can change the assignment column and faces, tooltips, completion and assignment notices, the wheel steps, whether the hand-in step is used, the HUD (remaining items) and its place, whether your work cards show in the HUD, the storage boxes in the world, whether your ender chest is counted, and more.
-> - The animations of the screens (the line of light when one screen gives way to another, the glow of the buttons, the wave of a click, the rolling numbers, the questions that unfold and fold away, the paper of a finished project) can be stopped with "Animate the screens" (only looks, they never touch the game). The screens also work with the keyboard: Tab / Shift+Tab go through the buttons and text boxes, the arrow keys move to the next button, Enter or Space presses it.
+> - The screens also work with the keyboard: Tab / Shift+Tab go through the buttons and text boxes, the arrow keys move to the next button, Enter or Space presses it.
 > - The "Hotkeys" tab sets keys for the settings screen, the schematic screen, raw materials, toggling the column, toggling the corner list, taking the item you hold, undo, cycling the filter, storage corners A and B, clearing the corner marks, and this guide.
 > - The site colours, how far they reach and whether the placed blocks are counted and shared are set here too (there is also the hotkey "Toggle the site colours").
 > - New settings: Tell me when I carry enough, Show the project chat, Show what happened while I was away, Missing items beside the inventory, Expected day in the HUD, Remember opened containers, Outline blocks in the wrong state and Outline extra blocks. New hotkey: Find missing items in remembered containers.

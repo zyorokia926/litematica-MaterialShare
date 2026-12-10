@@ -188,7 +188,7 @@ public final class HudOverlay {
         int x2 = x + l.width + PAD * 2;
         int y2 = y + l.height + PAD * 2;
         dev.materialshare.NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
-        NeoPaint.roundV(x, y, x2, y2, 4, 0xA80D1322, 0xA0080C16);
+        NeoPaint.roundV(x, y, x2, y2, 4, NeoTheme.PANEL_TOP, NeoTheme.PANEL_BOTTOM);
         NeoPaint.ring(x, y, x2, y2, 4, 1, NeoTheme.alpha(NeoTheme.TEAL, 0.45F), NeoTheme.alpha(NeoTheme.VIOLET, 0.35F));
         NeoPaint.roundV(x + 1.5F, y + 4, x + 3, y + 4 + 9, 0.75F, NeoTheme.TEAL, NeoTheme.VIOLET);
         if (l.percent >= 0) {

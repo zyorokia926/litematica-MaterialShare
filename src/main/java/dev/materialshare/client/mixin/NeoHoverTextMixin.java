@@ -17,6 +17,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class NeoHoverTextMixin {
     @Inject(method = "drawHoverText", at = @At("HEAD"), cancellable = true)
     private static void materialshare$neo(int x, int y, List<String> lines, MatrixStack matrices, CallbackInfo ci) {
+        if (!dev.materialshare.client.NeoTheme.NEON) {
+            return;
+        }
         var screen = MinecraftClient.getInstance().currentScreen;
         if ((screen instanceof NeoScreen || screen instanceof ConfigScreen) && lines != null && !lines.isEmpty()) {
             ci.cancel();

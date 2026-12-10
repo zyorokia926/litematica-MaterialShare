@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * On this mod's settings screen only, malilib's own buttons (the on/off settings, the numbers, the reset buttons) are
  * drawn in the new look, the on/off ones with a sliding switch. Every other mod's screens keep malilib's look.
+ * Nothing changes in the plain look ({@code NeoTheme.NEON} false).
  */
 @Mixin(value = ButtonGeneric.class, remap = false)
 public abstract class NeoMalilibButtonMixin extends ButtonBase {
@@ -30,7 +31,7 @@ public abstract class NeoMalilibButtonMixin extends ButtonBase {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void materialshare$neo(int mouseX, int mouseY, boolean selected, MatrixStack matrices, CallbackInfo ci) {
-        if (!(MinecraftClient.getInstance().currentScreen instanceof ConfigScreen) || icon != null
+        if (!dev.materialshare.client.NeoTheme.NEON || !(MinecraftClient.getInstance().currentScreen instanceof ConfigScreen) || icon != null
                 || (Object) this instanceof NeoButton) {
             return;
         }

@@ -63,6 +63,12 @@ final class NeoToast implements Toast {
         int h = getHeight();
         int a = accent();
         int b = kind == Kind.PROJECT ? NeoTheme.PINK : NeoTheme.VIOLET;
+        if (!NeoTheme.NEON) {
+            // the plain look: the game's tooltip box with the item (if any), the title in yellow and the text
+            NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
+            NeoPaint.tooltipBox(1, 1, w - 1, h - 1);
+            NeoGfx.end();
+        } else {
         NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.halo(0, 2, w, h + 1, 6, 6, 0x70000000, 0);
         NeoPaint.halo(0, 0, w, h, 6, 4, NeoTheme.alpha(a, 0.25F), 0);
@@ -98,14 +104,15 @@ final class NeoToast implements Toast {
             confetti(w, startTime / 1000.0F);
         }
         NeoGfx.end();
+        }
         if (itemId != null) {
             Identifier id = Identifier.tryParse(itemId);
             if (id != null && dev.materialshare.McCompat.hasItem(id)) {
                 dev.materialshare.McClientCompat.renderItemIcon(client, matrices, new ItemStack(dev.materialshare.McCompat.item(id)), 10, 8);
             }
         }
-        dev.materialshare.McClientCompat.text(font, matrices, UiText.fit(title, w - 40), 32, 7, NeoTheme.TEXT);
-        dev.materialshare.McClientCompat.text(font, matrices, UiText.fit(text, w - 40), 32, 18, 0xFFC9D1E8);
+        dev.materialshare.McClientCompat.text(font, matrices, UiText.fit(title, w - 40), 32, 7, NeoTheme.NEON ? NeoTheme.TEXT : 0xFFFFFF00);
+        dev.materialshare.McClientCompat.text(font, matrices, UiText.fit(text, w - 40), 32, 18, NeoTheme.TEXT_SOFT);
         return startTime >= SHOW_MS ? Toast.Visibility.HIDE : Toast.Visibility.SHOW;
     }
 

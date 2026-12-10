@@ -42,8 +42,8 @@ final class NeoWidgets {
                 float near = Math.max(0.0F, 1.0F - Math.abs(i - pos));
                 float cx = x + 5 + i * step;
                 float half = 2.0F + 4.0F * near;
-                int left = NeoTheme.mix(0x50C9D1E8, NeoTheme.TEAL, near);
-                int right = NeoTheme.mix(0x50C9D1E8, NeoTheme.VIOLET, near);
+                int left = NeoTheme.mix(NeoTheme.alpha(NeoTheme.TEXT_SOFT, 0.31F), NeoTheme.TEAL, near);
+                int right = NeoTheme.mix(NeoTheme.alpha(NeoTheme.TEXT_SOFT, 0.31F), NeoTheme.VIOLET, near);
                 if (near > 0.05F) {
                     NeoPaint.halo(cx - half, y - 2, cx + half, y + 2, 2, 3, NeoTheme.alpha(NeoTheme.TEAL, 0.35F * near), 0);
                 }
@@ -52,7 +52,7 @@ final class NeoWidgets {
             textX = x + dotsW + 6;
         } else {
             int barW = Math.max(20, Math.min(90, maxW - labelW - 8));
-            NeoPaint.roundV(x, y - 1.5F, x + barW, y + 1.5F, 1.5F, 0xC0080B14, 0xC0080B14);
+            NeoPaint.roundV(x, y - 1.5F, x + barW, y + 1.5F, 1.5F, NeoTheme.TRACK, NeoTheme.TRACK);
             float fx = x + barW * (pos + 1) / pages;
             NeoPaint.roundH(x, y - 1.5F, fx, y + 1.5F, 1.5F, NeoTheme.TEAL, NeoTheme.VIOLET);
             textX = x + barW + 6;
@@ -66,7 +66,7 @@ final class NeoWidgets {
      * when done, with a soft glow; a full one has a shimmer running along it.
      */
     static void progress(float x, float y, float w, float h, double ratio, boolean done) {
-        NeoPaint.roundV(x, y, x + w, y + h, h / 2, 0xC0080B14, 0xC0080B14);
+        NeoPaint.roundV(x, y, x + w, y + h, h / 2, NeoTheme.TRACK, NeoTheme.TRACK);
         float fx = x + w * (float) Math.max(0.0, Math.min(1.0, ratio));
         if (fx <= x + 0.5F) {
             return;
@@ -87,6 +87,9 @@ final class NeoWidgets {
      * empty screen still looks finished.
      */
     static void emptyMark(MatrixStack matrices, float cx, float cy) {
+        if (!NeoTheme.NEON) {
+            return;
+        }
         float bob = NeoAnim.on() ? (float) Math.sin(NeoAnim.now() / 900.0) * 1.5F : 0.0F;
         float s = 12.0F;
         float hx = s * 0.866F;

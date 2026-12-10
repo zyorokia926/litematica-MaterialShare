@@ -68,7 +68,8 @@ final class NeoAnim {
     }
 
     static boolean on() {
-        return Configs.Generic.UI_ANIMATIONS.getBooleanValue();
+        // the plain look never moves
+        return NeoTheme.NEON && Configs.Generic.UI_ANIMATIONS.getBooleanValue();
     }
 
     /** The memory of the thing called {@code key}; {@code fresh[0]} is true when it is new on the screen. */

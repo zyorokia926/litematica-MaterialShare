@@ -211,7 +211,7 @@ public class HelpScreen extends NeoScreen implements NoWheelClick {
             dev.materialshare.NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
             NeoPaint.halo(cx, y + 2, cx + w, y + h + 1, 3, 6, 0x80000000, 0);
             NeoPaint.roundH(cx - 2, y - 2, cx + w + 2, y + h + 2, 4, NeoTheme.alpha(NeoTheme.TEAL, 0.7F), NeoTheme.alpha(NeoTheme.VIOLET, 0.7F));
-            NeoPaint.rect(cx, y, cx + w, y + h, 0xFF0B101C);
+            NeoPaint.rect(cx, y, cx + w, y + h, NeoTheme.WELL);
             dev.materialshare.NeoGfx.end();
             RenderSystem.enableBlend();
             dev.materialshare.McClientCompat.texture(matrices, id, cx, y, w, h, 0, 0, size[0], size[1], size[0], size[1]);

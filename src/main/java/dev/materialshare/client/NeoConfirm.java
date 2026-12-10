@@ -149,6 +149,11 @@ public class NeoConfirm extends NeoScreen {
         int y2 = cy + ch;
         int a = accent();
         NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
+        if (!NeoTheme.NEON) {
+            // the plain look: malilib's dialog box (black with a grey frame), no warning sign
+            NeoPaint.rect(cx, cy, x2, y2, 0xF0000000);
+            NeoPaint.frame(cx, cy, x2, y2, 1, 0xFF999999, 0xFF999999);
+        } else {
         NeoPaint.halo(cx, cy + 4, x2, y2 + 2, 8, 14, NeoTheme.alpha(0xFF000000, 0.6F), 0);
         NeoPaint.halo(cx, cy, x2, y2, 8, 6, NeoTheme.alpha(a, 0.22F), 0);
         NeoPaint.roundV(cx, cy, x2, y2, 8, 0xFA141B2E, 0xFA0B101C);
@@ -156,10 +161,11 @@ public class NeoConfirm extends NeoScreen {
         NeoPaint.hgrad(cx + 10, cy + 1, cx + cw / 2.0F, cy + 3, NeoTheme.alpha(a, 0.0F), NeoTheme.alpha(a, 0.9F));
         NeoPaint.hgrad(cx + cw / 2.0F, cy + 1, x2 - 10, cy + 3, NeoTheme.alpha(a, 0.9F), NeoTheme.alpha(a, 0.0F));
         NeoPaint.warning(cx + 20, cy + 20, 13, a, 0xFF141B2E);
+        }
         NeoGfx.end();
-        int tx = cx + 34;
+        int tx = NeoTheme.NEON ? cx + 34 : cx + 12;
         dev.materialshare.McClientCompat.text(this.textRenderer, matrices, UiText.fit(this.title, cw - 46), tx, cy + 16, NeoTheme.TEXT);
-        UiText.drawWrapped(matrices, message, cx + 12, cy + 14 + 12 + 8, cw - 24, 0xFFC9D1E8);
+        UiText.drawWrapped(matrices, message, cx + 12, cy + 14 + 12 + 8, cw - 24, NeoTheme.TEXT_SOFT);
         String hint = Lang.t("neo.confirm.hint");
         int hw = this.textRenderer.getWidth(hint);
         dev.materialshare.McClientCompat.text(this.textRenderer, matrices, UiText.fit(hint, cw - 16), cx + Math.max(8, (cw - hw) / 2),

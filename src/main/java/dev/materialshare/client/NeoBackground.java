@@ -28,6 +28,13 @@ public final class NeoBackground {
 
     /** The room behind the screens; pose is a plain matrix stack (a fresh one where the screen has none to give). */
     public static void draw(MatrixStack pose, int w, int h) {
+        if (!NeoTheme.NEON) {
+            // the plain look: the game's dimmed background of a screen opened in a world
+            NeoGfx.begin(pose);
+            NeoPaint.vgrad(0, 0, w, h, NeoTheme.BG_TOP, NeoTheme.BG_BOTTOM);
+            NeoGfx.end();
+            return;
+        }
         long t0 = System.nanoTime();
         boolean anim = NeoAnim.on();
         double t = anim ? NeoAnim.now() / 1000.0 : 4.0;
@@ -90,6 +97,11 @@ public final class NeoBackground {
 
     /** The top bar with the way to this screen. */
     public static void header(MatrixStack matrices, TextRenderer font, String title, int w) {
+        if (!NeoTheme.NEON) {
+            // the plain look: malilib's title line ("Screen => Screen => This screen", white, top left)
+            dev.materialshare.McClientCompat.text(font, matrices, UiText.fit(title, w - 20), 10, 8, NeoTheme.TEXT);
+            return;
+        }
         bar(matrices, w);
         titles(matrices, font, title, w, 1.0F, 0.0F);
     }

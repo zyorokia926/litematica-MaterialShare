@@ -370,7 +370,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
 
         NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.halo(px, py, px + pw, py + ph, 8, 6, NeoTheme.alpha(NeoTheme.TEAL, 0.10F), 0);
-        NeoPaint.roundV(px, py, px + pw, py + ph, 8, 0xF0070A12, 0xF00D1322);
+        NeoPaint.roundV(px, py, px + pw, py + ph, 8, NeoTheme.NEON ? 0xF0070A12 : 0xC0000000, NeoTheme.NEON ? 0xF00D1322 : 0xC0000000);
         NeoGfx.end();
 
         if (model != null && !closedModel && !model.closed()) {
@@ -484,7 +484,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
         float tw = barX1() - barX0();
         float ty = ctrlY + 12;
         NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
-        NeoPaint.roundV(tx, ty, tx + tw, ty + 4, 2, 0xC0080B14, 0xC0080B14);
+        NeoPaint.roundV(tx, ty, tx + tw, ty + 4, 2, NeoTheme.TRACK, NeoTheme.TRACK);
         NeoPaint.roundH(tx, ty, tx + tw * f, ty + 4, 2, NeoTheme.TEAL, NeoTheme.VIOLET);
         var points = ClientProjectCache.timeline(project);
         if (points != null && range[1] > range[0]) {
@@ -782,7 +782,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             float f = model.sy <= 1 ? 1.0F : model.hi() / (float) (model.sy - 1);
             float lf = model.sy <= 1 ? 0.0F : model.lo() / (float) (model.sy - 1);
             NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
-            NeoPaint.roundV(tx, ty, tx + tw, ty + 4, 2, 0xC0080B14, 0xC0080B14);
+            NeoPaint.roundV(tx, ty, tx + tw, ty + 4, 2, NeoTheme.TRACK, NeoTheme.TRACK);
             NeoPaint.roundH(tx + tw * lf, ty, tx + tw * f, ty + 4, 2, NeoTheme.TEAL, NeoTheme.VIOLET);
             float hx = tx + tw * f;
             boolean hot = sliding || (mouseX >= hx - 6 && mouseX <= hx + 6 && mouseY >= ty - 5 && mouseY <= ty + 9);

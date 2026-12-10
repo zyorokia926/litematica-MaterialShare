@@ -1255,10 +1255,10 @@ final class Preview3dModel {
         float w = Math.max(0.04F, step * 0.03F);
         int ext = (int) Math.ceil(pad / step) * step;
         for (int i = -ext; i <= sx + ext; i += step) {
-            quad(t, 1, y + 0.005F, -ext, i - w, sz + ext, i + w, 0x3038E1C9);
+            quad(t, 1, y + 0.005F, -ext, i - w, sz + ext, i + w, NeoTheme.NEON ? 0x3038E1C9 : 0x30FFFFFF);
         }
         for (int i = -ext; i <= sz + ext; i += step) {
-            quad(t, 1, y + 0.005F, i - w, -ext, i + w, sx + ext, 0x3038E1C9);
+            quad(t, 1, y + 0.005F, i - w, -ext, i + w, sx + ext, NeoTheme.NEON ? 0x3038E1C9 : 0x30FFFFFF);
         }
         return NeoGfx3d.upload(Arrays.copyOf(t.a, t.n), t.n / NeoGfx3d.COL_STRIDE, false);
     }
