@@ -368,7 +368,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
         lastFrame = now;
         boolean live = NeoScreen.ghostDepth == 0;
 
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.halo(px, py, px + pw, py + ph, 8, 6, NeoTheme.alpha(NeoTheme.TEAL, 0.10F), 0);
         NeoPaint.roundV(px, py, px + pw, py + ph, 8, 0xF0070A12, 0xF00D1322);
         NeoGfx.end();
@@ -392,7 +392,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
         if (mode == Preview3dModel.MODE_REPLAY) {
             drawTimeBar(matrices, mouseX, mouseY);
         }
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.ring(px, py, px + pw, py + ph, 8, 1.0F, NeoTheme.alpha(NeoTheme.TEAL, 0.55F), NeoTheme.alpha(NeoTheme.VIOLET, 0.55F));
         NeoGfx.end();
         drawSide(matrices, mouseX, mouseY);
@@ -483,7 +483,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
         float tx = barX0();
         float tw = barX1() - barX0();
         float ty = ctrlY + 12;
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.roundV(tx, ty, tx + tw, ty + 4, 2, 0xC0080B14, 0xC0080B14);
         NeoPaint.roundH(tx, ty, tx + tw * f, ty + 4, 2, NeoTheme.TEAL, NeoTheme.VIOLET);
         var points = ClientProjectCache.timeline(project);
@@ -543,7 +543,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
         int cp = required == 0 ? 0 : (int) (100 * collected / required);
         int pp = required == 0 ? 0 : (int) (100 * placed / required);
         dev.materialshare.McClientCompat.text(font, matrices, UiText.fit(Lang.t("preview3d.replay.progress", cp, pp), w), x, y, NeoTheme.TEXT);
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoWidgets.progress(x, y + 12, w, 4, required == 0 ? 0 : collected / (double) required, cp >= 100);
         NeoGfx.end();
         y += 22;
@@ -567,7 +567,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             dev.materialshare.McClientCompat.text(font, matrices, name, x, y, NeoTheme.TEXT);
             dev.materialshare.McClientCompat.text(font, matrices, count, x + w - cw, y, NeoTheme.TEXT_DIM);
             float bw = Math.max(2, (w) * (n / (float) max));
-            NeoGfx.begin(matrices);
+            NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
             NeoPaint.round(x, y + 10, x + bw, y + 13, 1, color, color, color, color);
             NeoGfx.end();
             y += ROW + 4;
@@ -576,7 +576,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
 
     private void draw3d(MatrixStack matrices, long now) {
         // the rectangle of the model on the real screen (it moves and scales with the screen transitions)
-        Matrix4f gui = matrices.peek().getPositionMatrix();
+        Matrix4f gui = dev.materialshare.McClientCompat.guiMatrix(matrices);
         Vector4f a = gui.transform(new Vector4f(px + 1, py + 1, 0, 1));
         Vector4f b = gui.transform(new Vector4f(px + pw - 1, py + ph - 1, 0, 1));
         float rx = Math.min(a.x, b.x);
@@ -616,7 +616,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             LOG.info("3D preview of {} x {} x {} ({} blocks) built in {} ms", model.sx, model.sy, model.sz, model.blockCount, now - openTime);
         }
 
-        NeoGfx.clip(matrices, px + 1, py + 1, pw - 2, ph - 2);
+        NeoGfx.clip(dev.materialshare.McClientCompat.pose(matrices), px + 1, py + 1, pw - 2, ph - 2);
         NeoGfx3d.beginScene(rx, ry, rw, rh, persp);
         boolean intro = NeoAnim.on();
         // solid faces first, then the floor, then what can be seen through (far to near), then the glow
@@ -747,7 +747,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             float r = 6.0F;
             float cx = px + pw - 12 - r;
             float cy = py + ph - 12 - r;
-            NeoGfx.begin(matrices);
+            NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
             NeoPaint.ring(cx - r, cy - r, cx + r, cy + r, r, 2.0F, 0x40FFFFFF, 0x40FFFFFF);
             float spin = NeoAnim.on() ? (now % 1200) / 1200.0F * 6.2832F : 0.0F;
             int seg = 20;
@@ -781,7 +781,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             float ty = sliderY + 14;
             float f = model.sy <= 1 ? 1.0F : model.hi() / (float) (model.sy - 1);
             float lf = model.sy <= 1 ? 0.0F : model.lo() / (float) (model.sy - 1);
-            NeoGfx.begin(matrices);
+            NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
             NeoPaint.roundV(tx, ty, tx + tw, ty + 4, 2, 0xC0080B14, 0xC0080B14);
             NeoPaint.roundH(tx + tw * lf, ty, tx + tw * f, ty + 4, 2, NeoTheme.TEAL, NeoTheme.VIOLET);
             float hx = tx + tw * f;
@@ -798,7 +798,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
                 double ratio = progressOf(p);
                 dev.materialshare.McClientCompat.text(font, matrices, UiText.fit(Lang.t("preview3d.progress", Math.round(ratio * 100)), w), x, y,
                         NeoTheme.TEXT);
-                NeoGfx.begin(matrices);
+                NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
                 NeoWidgets.progress(x, y + 12, w, 4, ratio, ratio >= 1.0);
                 NeoGfx.end();
                 y += 24;
@@ -814,7 +814,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
                     int ry = y + (i - listScroll) * (ROW + 2);
                     if (i < list.size()) {
                         UUID who = list.get(i).getKey();
-                        NeoGfx.begin(matrices);
+                        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
                         NeoPaint.round(x, ry + 1, x + 10, ry + 11, 2, list.get(i).getValue(), list.get(i).getValue(),
                                 list.get(i).getValue(), list.get(i).getValue());
                         NeoGfx.end();
@@ -846,7 +846,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
     }
 
     private void swatch(MatrixStack matrices, int x, int y, int w, int color, String text) {
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.round(x, y + 1, x + 10, y + 11, 2, color, color, color, color);
         NeoGfx.end();
         dev.materialshare.McClientCompat.text(this.textRenderer, matrices, UiText.fit(text, w - 16), x + 16, y + 2, NeoTheme.TEXT);
@@ -886,7 +886,7 @@ class Preview3dScreen extends NeoScreen implements NoWheelClick {
             boolean chosen = id.equals(chosenItem);
             boolean hover = mouseX >= x && mouseX < x + w && mouseY >= ry && mouseY < ry + ITEM_ROW;
             if (chosen || hover) {
-                NeoGfx.begin(matrices);
+                NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
                 NeoPaint.roundV(x, ry, x + w, ry + ITEM_ROW - 1, 3, chosen ? NeoTheme.alpha(NeoTheme.GOLD, 0.30F) : NeoTheme.CARD_HOVER,
                         chosen ? NeoTheme.alpha(NeoTheme.GOLD, 0.18F) : NeoTheme.CARD_HOVER);
                 NeoGfx.end();

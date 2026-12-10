@@ -198,4 +198,33 @@ public final class McClientCompat {
     public static net.minecraft.client.gui.widget.ButtonWidget button(int x, int y, int w, int h, String text, Runnable onPress) {
         return net.minecraft.client.gui.widget.ButtonWidget.builder(dev.materialshare.McCompat.literal(text), b -> onPress.run()).dimensions(x, y, w, h).build();
     }
+
+    /** The matrix stack of a screen's drawing (DrawContext from 1.20 on). */
+    public static net.minecraft.client.util.math.MatrixStack pose(net.minecraft.client.util.math.MatrixStack matrices) {
+        return matrices;
+    }
+
+    /** Whether the 3D preview works here (its drawing is written for the GL of Minecraft up to 1.21.4). */
+    public static final boolean HAS_3D = true;
+
+    public static void push(net.minecraft.client.util.math.MatrixStack g) {
+        g.push();
+    }
+
+    public static void pop(net.minecraft.client.util.math.MatrixStack g) {
+        g.pop();
+    }
+
+    public static void translate(net.minecraft.client.util.math.MatrixStack g, double x, double y, double z) {
+        g.translate((float) x, (float) y, (float) z);
+    }
+
+    public static void scale(net.minecraft.client.util.math.MatrixStack g, double x, double y, double z) {
+        g.scale((float) x, (float) y, (float) z);
+    }
+
+    /** The GUI matrix as a 4x4 JOML matrix (the 3D preview places its picture with it). */
+    public static org.joml.Matrix4f guiMatrix(net.minecraft.client.util.math.MatrixStack g) {
+        return g.peek().getPositionMatrix();
+    }
 }

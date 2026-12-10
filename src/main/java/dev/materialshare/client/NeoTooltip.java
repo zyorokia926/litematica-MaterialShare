@@ -45,7 +45,7 @@ public final class NeoTooltip {
             dev.materialshare.McClientCompat.text(font, matrices, split.get(i), Math.round(at[0]), Math.round(at[1]) + i * 10,
                     NeoTheme.alpha(i == 0 ? NeoTheme.TEXT : 0xFFC9D1E8, Math.max(0.05F, at[2])));
         }
-        matrices.pop();
+        dev.materialshare.McClientCompat.pop(matrices);
     }
 
     /** Lines as the game's own tooltips have them (already wrapped). */
@@ -68,7 +68,7 @@ public final class NeoTooltip {
             NeoGfx.text(font, matrices, lines.get(i), at[0], at[1] + i * 10, NeoTheme.alpha(i == 0 ? NeoTheme.TEXT : 0xFFC9D1E8,
                     Math.max(0.05F, at[2])));
         }
-        matrices.pop();
+        dev.materialshare.McClientCompat.pop(matrices);
     }
 
     /** Draws the card and pushes the matrix (popped by the caller); returns the text place and the opacity. */
@@ -93,9 +93,9 @@ public final class NeoTooltip {
         }
         float y = Math.max(4, Math.min(sh - h - 4, mouseY - 14));
         y += (1.0F - p) * 5.0F;
-        matrices.push();
-        matrices.translate(0.0, 0.0, 400.0);
-        NeoGfx.begin(matrices);
+        dev.materialshare.McClientCompat.push(matrices);
+        dev.materialshare.McClientCompat.translate(matrices, 0.0, 0.0, 400.0);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.halo(x, y + 2, x + w, y + h + 1, 5, 6, NeoTheme.alpha(0xFF000000, 0.5F * p), 0);
         NeoPaint.roundV(x, y, x + w, y + h, 5, NeoTheme.alpha(0xF5101628, p), NeoTheme.alpha(0xF50B101D, p));
         NeoPaint.ring(x, y, x + w, y + h, 5, 1, NeoTheme.alpha(NeoTheme.TEAL, 0.75F * p), NeoTheme.alpha(NeoTheme.VIOLET, 0.75F * p));

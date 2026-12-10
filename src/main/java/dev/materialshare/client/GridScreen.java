@@ -157,7 +157,7 @@ abstract class GridScreen extends NeoScreen implements NoWheelClick {
             String key = getClass().getName() + "|" + u[1];
             if (NeoScreen.ghostDepth > 0) {
                 // drawn as the old screen of a transition: where it is, without touching the slide of the open screen
-                dev.materialshare.NeoGfx.begin(matrices);
+                dev.materialshare.NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
                 NeoPaint.roundH(u[0] + 3, u[1] + 1, u[0] + u[2] - 3, u[1] + 3, 1, NeoTheme.TEAL, NeoTheme.VIOLET);
                 dev.materialshare.NeoGfx.end();
                 continue;
@@ -169,7 +169,7 @@ abstract class GridScreen extends NeoScreen implements NoWheelClick {
             markFrame = now;
             markX = jump ? u[0] : NeoAnim.approach(markX, u[0], dt, 14.0F);
             markW = jump ? u[2] : NeoAnim.approach(markW, u[2], dt, 14.0F);
-            dev.materialshare.NeoGfx.begin(matrices);
+            dev.materialshare.NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
             NeoPaint.halo(markX + 3, u[1] + 1, markX + markW - 3, u[1] + 3, 1, 4, NeoTheme.alpha(NeoTheme.TEAL, 0.45F), 0);
             NeoPaint.roundH(markX + 3, u[1] + 1, markX + markW - 3, u[1] + 3, 1, NeoTheme.TEAL, NeoTheme.VIOLET);
             dev.materialshare.NeoGfx.end();

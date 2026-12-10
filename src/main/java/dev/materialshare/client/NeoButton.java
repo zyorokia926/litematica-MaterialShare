@@ -193,7 +193,7 @@ public class NeoButton extends ButtonGeneric {
         float x2 = x + width;
         float y2 = y + height + dy - lift;
 
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         // shadow on the table (softer and further away while lifted)
         NeoPaint.halo(x1, y + dy + 1.5F, x2, y + height + dy + 1.0F, R, 3.0F + lift * 2.0F,
                 NeoTheme.alpha(0xFF000000, (0.42F - lift * 0.06F) * a), 0);
@@ -238,8 +238,8 @@ public class NeoButton extends ButtonGeneric {
         NeoGfx.end();
 
         // what happens on the face: the light that follows the cursor, the shine, the wave of a click, the text
-        NeoGfx.clip(matrices, x1 + 1, y1 + 1, width - 2, height - 2);
-        NeoGfx.begin(matrices);
+        NeoGfx.clip(dev.materialshare.McClientCompat.pose(matrices), x1 + 1, y1 + 1, width - 2, height - 2);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         if (s.hover > 0.01F && anim) {
             float mx = Math.max(x1, Math.min(x2, mouseX));
             NeoPaint.disc(mx, y1 + height * 0.3F, height * 2.2F, NeoTheme.alpha(0x3CFFFFFF, s.hover * a), 0x00FFFFFF);
@@ -270,7 +270,7 @@ public class NeoButton extends ButtonGeneric {
         // the ring of the keyboard focus (breathes)
         if (s.focus > 0.01F) {
             float breathe = 0.65F + 0.35F * (float) Math.sin(now / 260.0);
-            NeoGfx.begin(matrices);
+            NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
             NeoPaint.ring(x1 - 3, y1 - 3, x2 + 3, y2 + 3, R + 3, 1.0F, NeoTheme.alpha(accentL, s.focus * breathe * a),
                     NeoTheme.alpha(accentR, s.focus * breathe * a));
             NeoGfx.end();
@@ -285,7 +285,7 @@ public class NeoButton extends ButtonGeneric {
         float r = Math.min(7.0F, height / 2.0F - 3.0F);
         float cx = x1 + 3 + r;
         float cy = y1 + height / 2.0F;
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.disc(cx, cy, r + 3, NeoTheme.alpha(NeoTheme.SKY, (0.25F + 0.25F * hover) * a), 0);
         NeoPaint.disc(cx, cy, r, NeoTheme.alpha(NeoTheme.mix(NeoTheme.SKY, 0xFFFFFFFF, 0.15F * hover), a),
                 NeoTheme.alpha(NeoTheme.TEAL, a));

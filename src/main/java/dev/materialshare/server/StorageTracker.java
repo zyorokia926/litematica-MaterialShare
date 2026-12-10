@@ -320,7 +320,7 @@ public final class StorageTracker {
                         break;
                     }
                     ItemStack there = slot.getStack();
-                    boolean fits = pass == 0 ? !there.isEmpty() && ItemStack.canCombine(there, stack) : there.isEmpty();
+                    boolean fits = pass == 0 ? !there.isEmpty() && dev.materialshare.McCompat.canStack(there, stack) : there.isEmpty();
                     if (!fits || !slot.canInsert(stack)) {
                         continue;
                     }

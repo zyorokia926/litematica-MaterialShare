@@ -240,17 +240,17 @@ public abstract class NeoScreen extends GuiBase {
             float oldBottom = dir > 0 ? h : Math.min(h, line);
             if (oldBottom > oldTop) {
                 NeoGfx.clip(new MatrixStack(), 0, oldTop, w, oldBottom - oldTop);
-                matrices.push();
+                dev.materialshare.McClientCompat.push(matrices);
                 // the line pushes the old screen ahead of it (down when going deeper, up when going back)
                 float shift = -dir * 44.0F * e;
                 float push = dir > 0 ? (line + 30.0F) * 0.7F : -(h - line + 30.0F) * 0.7F;
                 float scale = 1.0F - 0.08F * e;
-                matrices.translate(w / 2.0F + shift, h / 2.0F + push, 0.0F);
-                matrices.scale(scale, scale, 1.0F);
-                matrices.translate(-w / 2.0F, -h / 2.0F, 0.0F);
+                dev.materialshare.McClientCompat.translate(matrices, w / 2.0F + shift, h / 2.0F + push, 0.0F);
+                dev.materialshare.McClientCompat.scale(matrices, scale, scale, 1.0F);
+                dev.materialshare.McClientCompat.translate(matrices, -w / 2.0F, -h / 2.0F, 0.0F);
                 ghost.renderAsGhost(matrices, partialTicks);
-                matrices.pop();
-                NeoGfx.begin(matrices);
+                dev.materialshare.McClientCompat.pop(matrices);
+                NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
                 NeoPaint.rect(0, oldTop, w, oldBottom, NeoTheme.alpha(0xFF070A12, 0.65F * e));
                 NeoGfx.end();
                 NeoGfx.unclip();
@@ -260,14 +260,14 @@ public abstract class NeoScreen extends GuiBase {
             float newBottom = dir > 0 ? Math.min(h, line) : h;
             if (newBottom > newTop) {
                 NeoGfx.clip(new MatrixStack(), 0, newTop, w, newBottom - newTop);
-                matrices.push();
+                dev.materialshare.McClientCompat.push(matrices);
                 float shift = dir * 44.0F * (1.0F - e);
                 float scale = 1.0F + 0.04F * (1.0F - e);
-                matrices.translate(w / 2.0F + shift, h / 2.0F, 0.0F);
-                matrices.scale(scale, scale, 1.0F);
-                matrices.translate(-w / 2.0F, -h / 2.0F, 0.0F);
+                dev.materialshare.McClientCompat.translate(matrices, w / 2.0F + shift, h / 2.0F, 0.0F);
+                dev.materialshare.McClientCompat.scale(matrices, scale, scale, 1.0F);
+                dev.materialshare.McClientCompat.translate(matrices, -w / 2.0F, -h / 2.0F, 0.0F);
                 super.render(matrices, mouseX - Math.round(shift), mouseY, partialTicks);
-                matrices.pop();
+                dev.materialshare.McClientCompat.pop(matrices);
                 NeoGfx.unclip();
             }
         } finally {
@@ -327,7 +327,7 @@ public abstract class NeoScreen extends GuiBase {
             int y2 = y1 + f.getHeight();
             boolean focused = w.isFocused() && ghostDepth == 0;
             float glow = focused ? 0.75F + 0.25F * (float) Math.sin(now / 320.0) : 0.0F;
-            NeoGfx.begin(matrices);
+            NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
             if (focused) {
                 NeoPaint.halo(x1, y1, x2, y2, 4, 7, NeoTheme.alpha(NeoTheme.TEAL, 0.30F * glow), 0);
             }
@@ -343,11 +343,11 @@ public abstract class NeoScreen extends GuiBase {
             NeoPaint.stroke(mx + 2.2F, my + 2.2F, mx + 5.5F, my + 5.5F, 1.3F, lens);
             NeoGfx.end();
             // the box draws only its text (no vanilla frame): moved to where the text sits in a framed box
-            NeoGfx.clip(matrices, x1 + 2, y1, f.getWidth() - 20, f.getHeight());
-            matrices.push();
-            matrices.translate(4.0, (f.getHeight() - 8) / 2.0, 0.0);
+            NeoGfx.clip(dev.materialshare.McClientCompat.pose(matrices), x1 + 2, y1, f.getWidth() - 20, f.getHeight());
+            dev.materialshare.McClientCompat.push(matrices);
+            dev.materialshare.McClientCompat.translate(matrices, 4.0, (f.getHeight() - 8) / 2.0, 0.0);
             w.draw(mouseX, mouseY, matrices);
-            matrices.pop();
+            dev.materialshare.McClientCompat.pop(matrices);
             NeoGfx.unclip();
         }
     }

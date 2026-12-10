@@ -220,7 +220,7 @@ abstract class SearchListScreen<T> extends NeoScreen implements NoWheelClick {
     @Override
     protected void drawUnderButtons(MatrixStack matrices, int mouseX, int mouseY) {
         float line = NeoScreen.contentLine();
-        dev.materialshare.NeoGfx.begin(matrices);
+        dev.materialshare.NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         for (RowText row : rows) {
             float y1 = row.y - 4;
             float y2 = row.y + row.h - 5;

@@ -79,4 +79,34 @@ public final class McCompat {
             }
         }
     }
+
+    /** The name of an item id as the server knows it (English on a dedicated server); the id when there is no such item. */
+    public static String itemName(String id) {
+        net.minecraft.util.Identifier key = net.minecraft.util.Identifier.tryParse(id);
+        if (key == null || !net.minecraft.registry.Registries.ITEM.containsId(key)) {
+            return id;
+        }
+        return net.minecraft.registry.Registries.ITEM.get(key).getName().getString();
+    }
+
+    /** Whether the player is an operator of the server (they need not be online). */
+    public static boolean isOperator(net.minecraft.server.MinecraftServer server, java.util.UUID id, String name) {
+        return server.getPlayerManager().isOperator(new com.mojang.authlib.GameProfile(id, name == null || name.isEmpty() ? "?" : name));
+    }
+
+    /** Whether two stacks are the same item with the same data (so one can go onto the other). */
+    public static boolean canStack(net.minecraft.item.ItemStack a, net.minecraft.item.ItemStack b) {
+        return net.minecraft.item.ItemStack.areItemsAndComponentsEqual(a, b);
+    }
+
+    /** The block a chest is known by: the half with the smaller coordinates of a double chest, else the block itself. */
+    public static net.minecraft.util.math.BlockPos chestPos(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos) {
+        net.minecraft.block.BlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof net.minecraft.block.ChestBlock && state.contains(net.minecraft.block.ChestBlock.CHEST_TYPE)
+                && state.get(net.minecraft.block.ChestBlock.CHEST_TYPE) != net.minecraft.block.enums.ChestType.SINGLE) {
+            net.minecraft.util.math.BlockPos other = pos.offset(net.minecraft.block.ChestBlock.getFacing(state));
+            return other.asLong() < pos.asLong() ? other : pos;
+        }
+        return pos;
+    }
 }

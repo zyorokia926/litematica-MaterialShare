@@ -1,5 +1,6 @@
 package dev.materialshare.client.config;
 
+import net.minecraft.client.util.math.MatrixStack;
 import dev.materialshare.MaterialShare;
 import fi.dy.masa.malilib.config.IConfigBase;
 import fi.dy.masa.malilib.gui.GuiConfigsBase;
@@ -46,11 +47,11 @@ public class ConfigScreen extends GuiConfigsBase {
 
     @Override
     protected void drawScreenBackground(int mouseX, int mouseY) {
-        dev.materialshare.client.NeoBackground.draw(new net.minecraft.client.util.math.MatrixStack(), this.width, this.height);
+        dev.materialshare.client.NeoBackground.draw(new MatrixStack(), this.width, this.height);
     }
 
     @Override
-    protected void drawTitle(net.minecraft.client.util.math.MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
+    protected void drawTitle(MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
         dev.materialshare.client.NeoBackground.header(matrices, this.textRenderer, getTitleString(), this.width);
     }
 

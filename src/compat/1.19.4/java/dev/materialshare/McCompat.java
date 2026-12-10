@@ -102,4 +102,9 @@ public final class McCompat {
             sink.accept(net.minecraft.item.ItemStack.fromNbt((net.minecraft.nbt.NbtCompound) e));
         }
     }
+
+    /** Whether two stacks are the same item with the same data (so one can go onto the other). */
+    public static boolean canStack(net.minecraft.item.ItemStack a, net.minecraft.item.ItemStack b) {
+        return net.minecraft.item.ItemStack.canCombine(a, b);
+    }
 }

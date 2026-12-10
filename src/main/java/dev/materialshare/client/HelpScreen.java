@@ -174,7 +174,7 @@ public class HelpScreen extends NeoScreen implements NoWheelClick {
         int width = Math.min(this.width - 28, 620);
         int bottom = this.height - 6;
         int visible = bottom - contentTop;
-        dev.materialshare.NeoGfx.clip(matrices, 0, contentTop, this.width, visible);
+        dev.materialshare.NeoGfx.clip(dev.materialshare.McClientCompat.pose(matrices), 0, contentTop, this.width, visible);
         int y = contentTop - scroll;
         y = UiText.drawWrapped(matrices, "§e" + text(p, "title"), x, y, width, 0xFFFFFFFF) + 4;
         y = UiText.drawWrapped(matrices, text(p, "body"), x, y, width, 0xFFDDDDDD) + 8;
@@ -208,7 +208,7 @@ public class HelpScreen extends NeoScreen implements NoWheelClick {
             int w = Math.min(each, size[0]);
             int h = Math.max(1, size[1] * w / size[0]);
             // each picture lies in a frame of the new look: a soft shadow and a thin edge in the colours of the light
-            dev.materialshare.NeoGfx.begin(matrices);
+            dev.materialshare.NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
             NeoPaint.halo(cx, y + 2, cx + w, y + h + 1, 3, 6, 0x80000000, 0);
             NeoPaint.roundH(cx - 2, y - 2, cx + w + 2, y + h + 2, 4, NeoTheme.alpha(NeoTheme.TEAL, 0.7F), NeoTheme.alpha(NeoTheme.VIOLET, 0.7F));
             NeoPaint.rect(cx, y, cx + w, y + h, 0xFF0B101C);

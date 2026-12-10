@@ -26,11 +26,12 @@ public final class NeoBackground {
     private static int bakedW;
     private static int bakedH;
 
-    public static void draw(MatrixStack matrices, int w, int h) {
+    /** The room behind the screens; pose is a plain matrix stack (a fresh one where the screen has none to give). */
+    public static void draw(MatrixStack pose, int w, int h) {
         long t0 = System.nanoTime();
         boolean anim = NeoAnim.on();
         double t = anim ? NeoAnim.now() / 1000.0 : 4.0;
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(pose);
         NeoPaint.vgrad(0, 0, w, h, NeoTheme.BG_TOP, NeoTheme.BG_BOTTOM);
         // the drifting light
         float big = Math.max(w, h);
@@ -52,7 +53,7 @@ public final class NeoBackground {
                 bakedW = w;
                 bakedH = h;
             }
-            NeoGfx.drawBaked(baked, matrices);
+            NeoGfx.drawBaked(baked, pose);
         }
         NeoAnim.perfBackground += System.nanoTime() - t0;
     }
@@ -114,7 +115,7 @@ public final class NeoBackground {
     private static void bar(MatrixStack matrices, int w) {
         boolean anim = NeoAnim.on();
         long now = NeoAnim.now();
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.vgrad(0, 0, w, BAR_H, NeoTheme.HEADER, NeoTheme.alpha(NeoTheme.HEADER, 0.55F));
         NeoPaint.hgrad(0, BAR_H, w * 0.45F, BAR_H + 1, NeoTheme.alpha(NeoTheme.TEAL, 0.85F), NeoTheme.alpha(NeoTheme.VIOLET, 0.75F));
         NeoPaint.hgrad(w * 0.45F, BAR_H, w, BAR_H + 1, NeoTheme.alpha(NeoTheme.VIOLET, 0.75F), NeoTheme.alpha(NeoTheme.VIOLET, 0.0F));
@@ -167,7 +168,7 @@ public final class NeoBackground {
         }
         boolean showBrand = right - x0 - used - currentW > brandW + 24;
         int x = x0;
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         int tx = x;
         for (String tag : tags) {
             int tw = font.getWidth(tag);
@@ -208,7 +209,7 @@ public final class NeoBackground {
 
     /** The reveal from Litematica: everything under the line is still covered, a line of light runs down. */
     static void curtain(MatrixStack matrices, int w, int h, float line) {
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.vgrad(0, line - 16, w, line, NeoTheme.alpha(NeoTheme.CURTAIN, 0.0F), NeoTheme.CURTAIN);
         NeoPaint.rect(0, line, w, h, NeoTheme.CURTAIN);
         NeoPaint.vgrad(0, line - 10, w, line, 0, NeoTheme.alpha(NeoTheme.TEAL, 0.18F));
@@ -225,7 +226,7 @@ public final class NeoBackground {
         if (strength <= 0.01F) {
             return;
         }
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         // the glow on the side of the new screen
         float glow = 26.0F;
         if (dir > 0) {

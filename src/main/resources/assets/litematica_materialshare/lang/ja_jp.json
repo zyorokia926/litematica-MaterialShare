@@ -1096,5 +1096,6 @@
   "litematica_materialshare.help.recipes.body": "素材の詳細には、レシピのない物(掘る物、取引、モブのドロップなど)の「手に入れ方」が出ます。原材料の分解図にも出ます。\nREI・EMI・JEI のどれかが入っていると、素材の詳細・分解図・足りない素材に[レシピを見る]が出て、そのMODのレシピ画面を開きます。入っていなければ、ボタンは押せません。\n持ち物の画面(サバイバル)を開くと、右に「足りない」の帯が出て、選んでいる設計図で自分の担当と担当のいない素材の残りと、今いくつ持っているかを見られます(設定「持ち物の横に足りない素材」)。\n原材料の分解図では、[数えない]で素材を外し、「×N 個分」で何個分作るかを変え、[材料の選び方]でタグの材料(どの板材でもよい、など)に使う物を選べます。",
   "litematica_materialshare.help.paper.title": "Paper サーバーで使う",
   "litematica_materialshare.help.paper.short": "Paper には中継プラグインを入れる",
-  "litematica_materialshare.help.paper.body": "Paper のサーバーでは、MOD の代わりに Paper 用の中継プラグイン(litematica-materialshare-paper-<ver>.jar)を plugins に入れます。クライアントは今までどおり MOD を入れます。\n使えるもの: 設計図の共有、担当、集めた数、履歴、余り、作業カード、チャット、ゴミ箱、アーカイブ、見込み日、放置担当の解除と期限、仲間の居場所。\n使えないもの(世界を読む機能): 保管場所、置いた数、現場の色分け、ゾーン、融通、ウェブ画面、Discord、チェストの登録、再生。参加するとチャットに知らせが出て、ツールのそのボタンは灰色になります(押せません)。\nデータは plugins/MaterialShare/data.bin に保存されます。ver が合わないクライアントは、参加の直後に理由つきで切られます。"
+  "litematica_materialshare.help.paper.body": "Paper のサーバーでは、MOD の代わりに Paper 用の中継プラグイン(litematica-materialshare-paper-<ver>.jar)を plugins に入れます。クライアントは今までどおり MOD を入れます。\n使えるもの: 設計図の共有、担当、集めた数、履歴、余り、作業カード、チャット、ゴミ箱、アーカイブ、見込み日、放置担当の解除と期限、仲間の居場所。\n使えないもの(世界を読む機能): 保管場所、置いた数、現場の色分け、ゾーン、融通、ウェブ画面、Discord、チェストの登録、再生。参加するとチャットに知らせが出て、ツールのそのボタンは灰色になります(押せません)。\nデータは plugins/MaterialShare/data.bin に保存されます。ver が合わないクライアントは、参加の直後に理由つきで切られます。",
+  "litematica_materialshare.ver.no3d": "この Minecraft の ver では、3D プレビューはまだ使えません"
 }

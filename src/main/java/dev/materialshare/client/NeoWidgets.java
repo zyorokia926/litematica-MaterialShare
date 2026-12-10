@@ -35,7 +35,7 @@ final class NeoWidgets {
         float pos = NeoAnim.keyScreen != null ? page : dotsPos;
         int step = 10;
         int dotsW = pages * step;
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         int textX;
         if (pages <= 12 && dotsW + 8 + labelW <= maxW) {
             for (int i = 0; i < pages; i++) {
@@ -94,7 +94,7 @@ final class NeoWidgets {
         float y = cy + bob;
         int c = NeoTheme.alpha(NeoTheme.TEAL, 0.55F);
         int c2 = NeoTheme.alpha(NeoTheme.VIOLET, 0.55F);
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.disc(cx, y, s * 2.4F, NeoTheme.alpha(NeoTheme.TEAL, 0.10F), 0);
         float t = 1.2F;
         NeoPaint.stroke(cx, y - s, cx + hx, y - s + hy, t, c);

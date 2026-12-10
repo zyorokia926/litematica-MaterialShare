@@ -63,8 +63,8 @@ public final class McNet {
         done = true;
         try {
             for (Field field : dev.materialshare.common.Packets.class.getFields()) {
-                if (field.getType() != Identifier.class || field.get(null).equals(dev.materialshare.common.Packets.HELLO)) {
-                    continue; // HELLO is a login packet
+                if (field.getType() != Identifier.class) {
+                    continue; // HELLO is a login packet too, and in play on a Paper server (it asks once the channels are known)
                 }
                 Identifier channel = (Identifier) field.get(null);
                 CustomPayload.Id<Raw> id = new CustomPayload.Id<>(channel);

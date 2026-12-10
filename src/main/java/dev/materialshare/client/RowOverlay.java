@@ -547,7 +547,7 @@ public final class RowOverlay {
 
     /** A thin bar under the total: grey track, blue while collecting, green when done. */
     private static void drawProgressBar(MatrixStack matrices, int x, int y, int width, double ratio, boolean done) {
-        dev.materialshare.NeoGfx.begin(matrices);
+        dev.materialshare.NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoWidgets.progress(x, y, width, 2, ratio, done);
         dev.materialshare.NeoGfx.end();
     }

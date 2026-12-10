@@ -251,7 +251,7 @@ public class ProjectScreen extends NeoScreen implements NoWheelClick {
         // a thin bar of light along each project (over its button); it fills up when the screen opens
         float line = NeoScreen.contentLine();
         float grow = NeoAnim.on() ? NeoAnim.easeOutCubic((NeoAnim.now() - openedAt) / 900.0F) : 1.0F;
-        dev.materialshare.NeoGfx.begin(matrices);
+        dev.materialshare.NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         for (Bar bar : bars) {
             if (bar.y <= line) {
                 NeoWidgets.progress(bar.x, bar.y, bar.width, 2, bar.ratio * grow, bar.ratio >= 1.0);

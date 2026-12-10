@@ -63,7 +63,7 @@ final class NeoToast implements Toast {
         int h = getHeight();
         int a = accent();
         int b = kind == Kind.PROJECT ? NeoTheme.PINK : NeoTheme.VIOLET;
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.halo(0, 2, w, h + 1, 6, 6, 0x70000000, 0);
         NeoPaint.halo(0, 0, w, h, 6, 4, NeoTheme.alpha(a, 0.25F), 0);
         NeoPaint.roundV(0, 0, w, h, 6, 0xF2141B2E, 0xF20B101C);
@@ -87,12 +87,12 @@ final class NeoToast implements Toast {
         if (anim && startTime < 900) {
             float p = NeoAnim.easeOutCubic(startTime / 900.0F);
             NeoGfx.end();
-            NeoGfx.clip(matrices, 1, 1, w - 2, h - 2);
-            NeoGfx.begin(matrices);
+            NeoGfx.clip(dev.materialshare.McClientCompat.pose(matrices), 1, 1, w - 2, h - 2);
+            NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
             NeoPaint.streak(-30 + (w + 60) * p, 1, h - 1, 34, 10, NeoTheme.alpha(0x50FFFFFF, 1.0F - p));
             NeoGfx.end();
             NeoGfx.unclip();
-            NeoGfx.begin(matrices);
+            NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         }
         if (anim && kind == Kind.PROJECT && startTime < 3200) {
             confetti(w, startTime / 1000.0F);

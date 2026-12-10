@@ -78,8 +78,9 @@ class ProjectToolsScreen extends GridScreen {
                 Lang.t("act.storage.tip"), () -> openGui(new StorageScreen(me, p.name(), 0, "")), has ? paper : need));
         view.add(Cell.when(has && !ClientExtras.limited("zones"), Lang.t("act.zones", has ? ClientProjectCache.zones(p.name()).size() : 0),
                 Lang.t("act.zones.tip"), () -> openGui(new ZoneScreen(materialList, me, p.name(), 0, "")), has ? paper : need));
-        view.add(Cell.when(has, Lang.t("act.preview3d"), Lang.t("act.preview3d.tip"),
-                () -> openGui(new Preview3dScreen(materialList, me, p.name())), need));
+        // the 3D preview needs the drawing of Minecraft up to 1.21.4 (McClientCompat.HAS_3D)
+        view.add(Cell.when(has && dev.materialshare.McClientCompat.HAS_3D, Lang.t("act.preview3d"), Lang.t("act.preview3d.tip"),
+                () -> openGui(new Preview3dScreen(materialList, me, p.name())), has ? Lang.t("ver.no3d") : need));
         view.add(Cell.when(has, Lang.t("act.breakdown"), Lang.t("act.breakdown.tip"), () -> openGui(new BreakdownScreen(me, p.name(), 0, "")), need));
         view.add(Cell.of(Lang.t("act.memory", ContainerMemory.all().size()), Lang.t("act.memory.tip"), () -> openGui(new MemoryScreen(me, 0, ""))));
         view.add(Cell.when(has, Lang.t("act.shulker"), Lang.t("act.shulker.tip"), () -> openGui(new ShulkerPackScreen(me, p.name(), 0, "")), need));

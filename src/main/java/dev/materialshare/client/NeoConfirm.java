@@ -106,19 +106,19 @@ public class NeoConfirm extends NeoScreen {
         }
         dim(matrices, open);
         float scale = 0.9F + 0.1F * pop;
-        matrices.push();
-        matrices.translate(cx + cw / 2.0F, cy + ch / 2.0F, 0.0F);
-        matrices.scale(scale, scale, 1.0F);
-        matrices.translate(-(cx + cw / 2.0F), -(cy + ch / 2.0F), 0.0F);
+        dev.materialshare.McClientCompat.push(matrices);
+        dev.materialshare.McClientCompat.translate(matrices, cx + cw / 2.0F, cy + ch / 2.0F, 0.0F);
+        dev.materialshare.McClientCompat.scale(matrices, scale, scale, 1.0F);
+        dev.materialshare.McClientCompat.translate(matrices, -(cx + cw / 2.0F), -(cy + ch / 2.0F), 0.0F);
         float half = (ch / 2.0F + 16) * open;
-        NeoGfx.clip(matrices, cx - 20, cy + ch / 2.0F - half, cw + 40, half * 2);
+        NeoGfx.clip(dev.materialshare.McClientCompat.pose(matrices), cx - 20, cy + ch / 2.0F - half, cw + 40, half * 2);
         super.render(matrices, mouseX, mouseY, partialTicks);
         NeoGfx.unclip();
-        matrices.pop();
+        dev.materialshare.McClientCompat.pop(matrices);
     }
 
     private void dim(MatrixStack matrices, float amount) {
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.rect(0, 0, this.width, this.height, NeoTheme.alpha(0xFF05070D, 0.62F * amount));
         float r = Math.max(this.width, this.height) * 0.6F;
         NeoPaint.disc(this.width / 2.0F, this.height / 2.0F, r, NeoTheme.alpha(accent(), 0.10F * amount), 0);
@@ -129,18 +129,18 @@ public class NeoConfirm extends NeoScreen {
     void drawClosing(MatrixStack matrices, float p, float partialTicks) {
         float e = p * p;
         dim(matrices, 1.0F - p);
-        matrices.push();
+        dev.materialshare.McClientCompat.push(matrices);
         float scale = 1.0F - 0.08F * e;
-        matrices.translate(cx + cw / 2.0F, cy + ch / 2.0F, 0.0F);
-        matrices.scale(scale, scale, 1.0F);
-        matrices.translate(-(cx + cw / 2.0F), -(cy + ch / 2.0F), 0.0F);
+        dev.materialshare.McClientCompat.translate(matrices, cx + cw / 2.0F, cy + ch / 2.0F, 0.0F);
+        dev.materialshare.McClientCompat.scale(matrices, scale, scale, 1.0F);
+        dev.materialshare.McClientCompat.translate(matrices, -(cx + cw / 2.0F), -(cy + ch / 2.0F), 0.0F);
         float half = (ch / 2.0F + 16) * (1.0F - e);
         if (half > 0.5F) {
-            NeoGfx.clip(matrices, cx - 20, cy + ch / 2.0F - half, cw + 40, half * 2);
+            NeoGfx.clip(dev.materialshare.McClientCompat.pose(matrices), cx - 20, cy + ch / 2.0F - half, cw + 40, half * 2);
             renderAsGhost(matrices, partialTicks);
             NeoGfx.unclip();
         }
-        matrices.pop();
+        dev.materialshare.McClientCompat.pop(matrices);
     }
 
     @Override
@@ -148,7 +148,7 @@ public class NeoConfirm extends NeoScreen {
         int x2 = cx + cw;
         int y2 = cy + ch;
         int a = accent();
-        NeoGfx.begin(matrices);
+        NeoGfx.begin(dev.materialshare.McClientCompat.pose(matrices));
         NeoPaint.halo(cx, cy + 4, x2, y2 + 2, 8, 14, NeoTheme.alpha(0xFF000000, 0.6F), 0);
         NeoPaint.halo(cx, cy, x2, y2, 8, 6, NeoTheme.alpha(a, 0.22F), 0);
         NeoPaint.roundV(cx, cy, x2, y2, 8, 0xFA141B2E, 0xFA0B101C);

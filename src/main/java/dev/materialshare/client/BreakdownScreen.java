@@ -387,7 +387,7 @@ class BreakdownScreen extends NeoScreen implements NoWheelClick {
             drawStringWithShadow(matrices, UiText.fit(noMatch ? Lang.t("list.nomatch") : Lang.t("breakdown.empty"), areaW - 16), areaX + 8, areaY + 8, 0xFFFFFFFF);
             return;
         }
-        dev.materialshare.NeoGfx.clip(matrices, areaX, areaY, areaW, areaH);
+        dev.materialshare.NeoGfx.clip(dev.materialshare.McClientCompat.pose(matrices), areaX, areaY, areaW, areaH);
         // The map is drawn in its own units, scaled through the model view matrix: boxes, text and item icons all go
         // through it, so one transform moves and scales everything (the matrix stack given here is left alone).
         dev.materialshare.McClientCompat.beginMapTransform(areaX + panX, areaY + panY, zoom);
