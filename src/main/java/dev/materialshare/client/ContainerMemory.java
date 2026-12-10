@@ -82,7 +82,7 @@ public final class ContainerMemory {
             return;
         }
         openScreen = (HandledScreen<?>) screen;
-        openPos = pos;
+        openPos = pos.toImmutable(); // the hit result may hand out a mutable position
         openDim = client.world.getRegistryKey().getValue().toString();
     }
 

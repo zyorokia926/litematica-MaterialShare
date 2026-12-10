@@ -33,7 +33,11 @@ class PacketBytesTest {
 
     static Project sample() {
         Project p = new Project("castle 城");
-        p.merge(Map.of("minecraft:stone", 64, "minecraft:oak_log", 32));
+        // a fixed order: Map.of iterates in a different order in each JVM, and the bytes follow the order of the items
+        Map<String, Integer> items = new java.util.LinkedHashMap<>();
+        items.put("minecraft:stone", 64);
+        items.put("minecraft:oak_log", 32);
+        p.merge(items);
         p.setClaim(A, "minecraft:stone", true);
         p.setClaim(B, "minecraft:stone", true);
         p.setCollected(A, "minecraft:stone", 10);

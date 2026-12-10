@@ -112,20 +112,30 @@ final class Preview3dModel {
         double x = wx - place.getX();
         double y = wy - place.getY();
         double z = wz - place.getZ();
+        double[] r = unturn(x, z, rotation, mirror);
+        double rx = r[0];
+        double rz = r[1];
+        return new float[] {(float) (rx - min.getX()), (float) (y - min.getY()), (float) (rz - min.getZ())};
+    }
+
+    /** Undoes Litematica's turn and mirror of a placement for a point (x, z) relative to the placement's origin. */
+    static double[] unturn(double x, double z, net.minecraft.util.BlockRotation rotation, net.minecraft.util.BlockMirror mirror) {
         double rx;
         double rz;
+        // Litematica turns block positions (CLOCKWISE_90: x, z -> -z, x), so a block's cube [-z, -z + 1] comes back as
+        // [z, z + 1]: a point is turned back with 1 - v where the block position is negated (not -v, one block off)
         switch (rotation) {
             case CLOCKWISE_90 -> {
                 rx = z;
-                rz = -x;
+                rz = 1 - x;
             }
             case COUNTERCLOCKWISE_90 -> {
-                rx = -z;
+                rx = 1 - z;
                 rz = x;
             }
             case CLOCKWISE_180 -> {
-                rx = -x;
-                rz = -z;
+                rx = 1 - x;
+                rz = 1 - z;
             }
             default -> {
                 rx = x;
@@ -133,12 +143,12 @@ final class Preview3dModel {
             }
         }
         switch (mirror) {
-            case LEFT_RIGHT -> rz = -rz;
-            case FRONT_BACK -> rx = -rx;
+            case LEFT_RIGHT -> rz = 1 - rz;
+            case FRONT_BACK -> rx = 1 - rx;
             default -> {
             }
         }
-        return new float[] {(float) (rx - min.getX()), (float) (y - min.getY()), (float) (rz - min.getZ())};
+        return new double[] {rx, rz};
     }
 
     final int sx;

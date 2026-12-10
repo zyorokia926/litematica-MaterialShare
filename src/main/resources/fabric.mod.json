@@ -25,6 +25,9 @@
     "client": [
       "dev.materialshare.client.ClientNet"
     ],
+    "jei_mod_plugin": [
+      "dev.materialshare.client.JeiPlugin"
+    ],
     "modmenu": [
       "dev.materialshare.client.compat.ModMenuImpl"
     ]

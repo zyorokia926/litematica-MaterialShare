@@ -23,6 +23,10 @@ dependencies {
     if (!project.hasProperty('noSyncmatica')) {
         modLocalRuntime files('libs/syncmatica.jar') // required by the add-on on the client
     }
+    // trying the recipe mods in the dev game: MS_RECIPE_MODS = a folder of their jars (REI with Architectury and Cloth Config, EMI or JEI)
+    if (System.getenv('MS_RECIPE_MODS')) {
+        modLocalRuntime fileTree(dir: System.getenv('MS_RECIPE_MODS'), include: '*.jar')
+    }
     modCompileOnly files('libs/compat/masa/modmenu.jar')
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
@@ -43,6 +47,13 @@ java {
 
 // Version-specific game API (McCompat): src/compat/<version>/java; -PmcCompat=1.19.2 picks another version than 1.19.4
 sourceSets.main.java.srcDir "src/compat/${project.findProperty('mcCompat') ?: '1.19.4'}/java"
+// Compile-only copies of the few JEI API types that JeiPlugin needs (src/stubs): not in the jar, not on the run-time class path
+sourceSets {
+    stubs
+}
+dependencies {
+    compileOnly sourceSets.stubs.output
+}
 
 processResources {
     inputs.property 'version', project.version

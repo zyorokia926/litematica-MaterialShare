@@ -13,6 +13,9 @@ final class RecipeViewers {
     private RecipeViewers() {
     }
 
+    /** JEI's runtime, handed over by JeiPlugin when JEI has started (JEI has no static way to get it). */
+    static volatile Object jeiRuntime;
+
     static boolean available() {
         FabricLoader loader = FabricLoader.getInstance();
         return loader.isModLoaded("roughlyenoughitems") || loader.isModLoaded("emi") || loader.isModLoaded("jei");
@@ -58,7 +61,10 @@ final class RecipeViewers {
 
     private static boolean jei(ItemStack stack) {
         try {
-            Object runtime = Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);
+            Object runtime = jeiRuntime;
+            if (runtime == null) {
+                return false;
+            }
             Object helpers = find(runtime.getClass(), "getJeiHelpers", 0).invoke(runtime);
             Object factory = find(helpers.getClass(), "getFocusFactory", 0).invoke(helpers);
             Class<?> roles = Class.forName("mezz.jei.api.recipe.RecipeIngredientRole");

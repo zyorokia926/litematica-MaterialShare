@@ -75,16 +75,19 @@ class PngExportScreen extends Screen {
             got += Math.min(e.required(), e.collectedTotal());
         }
         int pct = total == 0 ? 100 : (int) Math.floor(got * 100.0 / total);
-        String title = UiText.fit(project.name(), sw - 140);
-        dev.materialshare.McClientCompat.text(font, matrices, "§l" + title, sx + 8, sy + 7, 0xFFFFFFFF);
         String date = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
         String right = date + "  " + (page + 1) + "/" + pages;
+        // the title is bold (one pixel wider per letter): keep it clear of the date on the right
+        int titleRoom = sw - 24 - font.getWidth(right);
+        String title = UiText.fit(project.name(), titleRoom - Math.min(project.name().length(), titleRoom / 5));
+        dev.materialshare.McClientCompat.text(font, matrices, "§l" + title, sx + 8, sy + 7, 0xFFFFFFFF);
         dev.materialshare.McClientCompat.text(font, matrices, right, sx + sw - 8 - font.getWidth(right), sy + 7, 0xFF9AA4B2);
         int barX = sx + 8;
-        int barW = sw - 16 - 60;
+        String counts = pct + "%  " + got + "/" + total;
+        int barW = sw - 16 - 6 - font.getWidth(counts); // the counts take what they need (large totals did not fit in 60 px)
         dev.materialshare.McClientCompat.fill(matrices, barX, sy + 21, barX + barW, sy + 29, LINE);
         dev.materialshare.McClientCompat.fill(matrices, barX, sy + 21, barX + barW * pct / 100, sy + 29, 0xFF35D07F);
-        dev.materialshare.McClientCompat.text(font, matrices, pct + "%  " + got + "/" + total, barX + barW + 6, sy + 21, 0xFFFFFFFF);
+        dev.materialshare.McClientCompat.text(font, matrices, counts, barX + barW + 6, sy + 21, 0xFFFFFFFF);
         int cNeed = sx + sw - 220;
         int cGot = sx + sw - 170;
         int cLeft = sx + sw - 120;

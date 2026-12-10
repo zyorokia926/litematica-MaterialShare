@@ -35,12 +35,19 @@ public class HelpScreen extends NeoScreen implements NoWheelClick {
             new Page("bulk", List.of("bulk")),
             new Page("tasks", List.of()),
             new Page("tools", List.of("tools0", "tools1")),
+            new Page("export", List.of("export_png")),
+            new Page("shulker", List.of("shulker")),
             new Page("missing", List.of("missing")),
+            new Page("recipes", List.of("detail", "strip")),
             new Page("totals", List.of("totals")),
             new Page("storage", List.of("storage_chat", "storage", "stock", "storage_world", "find", "take")),
+            new Page("memory", List.of("memory")),
             new Page("zone", List.of("zone", "zone_list")),
             new Page("site", List.of()),
             new Page("stats", List.of("stats", "history")),
+            new Page("chat", List.of("chat")),
+            new Page("deadline", List.of("deadline")),
+            new Page("preview3d", List.of("p3d")),
             new Page("replay", List.of()),
             new Page("items", List.of("iteminfo")),
             new Page("surplus", List.of("surplus")),
@@ -50,6 +57,7 @@ public class HelpScreen extends NeoScreen implements NoWheelClick {
             new Page("settings", List.of("config", "hudplace")),
             new Page("commands", List.of()),
             new Page("server", List.of()),
+            new Page("paper", List.of("paper_tools", "paper_chat")),
             new Page("web", List.of()));
 
     /**

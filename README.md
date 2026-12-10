@@ -36,12 +36,19 @@
 | 一括で割り当てる | 担当のいない素材をまとめて振り分ける | [↓](#f-ja-bulk) |
 | 素材集めの作業(段取り表) | 何を作る・焼く・切る・採るかを、カードにして分担する | [↓](#f-ja-tasks) |
 | ツールの画面 | 4つのタブにまとまった機能の一覧 | [↓](#f-ja-tools) |
+| PNG・Excel に書き出す | 進み具合を写真や表にして保存する | [↓](#f-ja-export) |
+| シュルカーに詰める | 残りの素材を、シュルカーボックス何箱分かで見る | [↓](#f-ja-shulker) |
 | 足りない素材 | まだ集まっていない素材、担当のいないもの | [↓](#f-ja-missing) |
+| 手に入れ方とレシピ | 作れない物の手に入れ方。持ち物の横の足りない素材 | [↓](#f-ja-recipes) |
 | 自分の合計 | 自分の担当を素材ごとに合計 | [↓](#f-ja-totals) |
 | 保管場所と納品 | チェストの範囲を登録し、中身と納品者を記録する | [↓](#f-ja-storage) |
+| 覚えた容器と、チェストの登録 | 開けた容器の中身を覚えて、足りない素材を探す | [↓](#f-ja-memory) |
 | ゾーン(段ごとに集める) | 設計図を高さで区切り、選んだゾーンの素材だけを出す | [↓](#f-ja-zone) |
 | 現場を担当者の色で塗る | まだ置いていないブロックを、担当者の色で見る | [↓](#f-ja-site) |
 | 統計と履歴 | 誰がどれだけ集めたか、誰が何をしたか | [↓](#f-ja-stats) |
+| 設計図のチャット | その設計図の人たちだけで話す。いない間の動きも出る | [↓](#f-ja-chat) |
+| 担当の期限と、放置担当の解除 | 動きのない担当を外す。揃う日の見込み | [↓](#f-ja-deadline) |
+| 3D プレビューと仲間の居場所 | 設計図を立体で見る。仲間がどこにいるかも分かる | [↓](#f-ja-preview3d) |
 | 時間をさかのぼって再生する | 集めた数と置いた数の移り変わりを、3D プレビューで見る | [↓](#f-ja-replay) |
 | 素材の設定 | 優先、代用のメモ、分担、削除 | [↓](#f-ja-items) |
 | 余りを共有する | 持て余している素材を、みんなに知らせる | [↓](#f-ja-surplus) |
@@ -51,6 +58,7 @@
 | 設定とホットキー | 表示や通知を好みに合わせる | [↓](#f-ja-settings) |
 | チャットコマンド | /materialshare で手早く確認 | [↓](#f-ja-commands) |
 | サーバーの管理者へ | 導入、設定ファイル、データの保存先 | [↓](#f-ja-server) |
+| Paper サーバーで使う | Paper には中継プラグインを入れる | [↓](#f-ja-paper) |
 | ウェブで進み具合を見る | スマホやブラウザから、進み具合と担当を見る | [↓](#f-ja-web) |
 
 ## 機能の説明
@@ -200,7 +208,37 @@
 > - 【コピー】進み具合を文章でコピー、Discord 用にコピー、足りない素材を「手伝って」の形でコピー、Discord 用(全部、分けて)、CSV に書き出す、設計図のバックアップ。CSV は、ゲームのフォルダの materialshare/exports に、バックアップは materialshare/backups に、日付つきの名前で保存され、場所がチャットに出ます。
 > - 【管理】メモ、設計図から更新、複製、名前の変更、アーカイブ、ゴミ箱、別名で共有、設定。
 > - 「3D プレビュー」は、設計図を立体で見せます。ドラッグで回し、ホイールで拡大します。右上のボタンで「そのまま」「進み具合」(まだの素材は半透明の青)「担当者」(担当者の色)「素材を選ぶ」(選んだ素材だけが光る)を切り替えます。「ゾーン」のボタンでゾーンの段だけを、高さのつまみで上の段を隠して中を見られます。大きな設計図は、遠くを粗く描くので重くなりません。
-> - 【今回増えたもの】【表示】チャット(この設計図の人だけ)、覚えた容器、シュルカーに詰める。【コピー】Excel に書き出す、PNG に書き出す。【管理】放置担当の解除(日数)。素材の詳細に[担当の期限]と[レシピを見る](REI・EMI・JEI があるとき)。分解図に[数えない]、×N 個分、[材料の選び方]、作れない物の手に入れ方。保管場所のチェストを開くと[中身を登録]と[全部入れる]。現場の色分けは、向きや状態の違いを橙、余計なブロックを紫の枠で示します。
+> - 新しい機能は、それぞれのページにあります: 「PNG・Excel に書き出す」「シュルカーに詰める」「覚えた容器と、チェストの登録」「設計図のチャット」「担当の期限と、放置担当の解除」「3D プレビューと仲間の居場所」「手に入れ方とレシピ」。現場の色分けは、向きや状態の違いを橙、余計なブロックを紫の枠で示します(設定「向きや状態の違いも示す」「余計なブロックも示す」)。
+>
+> </details>
+
+<a id="f-ja-export"></a>
+
+### PNG・Excel に書き出す
+
+> <details>
+> <summary><b>進み具合を写真や表にして保存する</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/export_png.png" width="640" alt="PNG・Excel に書き出す (export_png)">
+>
+> - ツールの【コピー】にある[PNG に書き出す]は、進み具合の帯と、素材ごとのアイコン・必要・集めた・残り・担当の表を、写真(PNG)にして保存します。Discord などにそのまま貼れます。素材が多いと複数枚になります。
+> - [Excel に書き出す]は、素材ごとの必要数・集めた数・残り・状態(集め中/済み/担当なし)・担当と、人ごとの合計を、Excel の表(.xlsx)にして保存します。Google スプレッドシートでも開けます。
+> - どちらも、ゲームのフォルダの materialshare/exports に、設計図の名前と日時つきで保存され、場所がチャットに出ます。
+>
+> </details>
+
+<a id="f-ja-shulker"></a>
+
+### シュルカーに詰める
+
+> <details>
+> <summary><b>残りの素材を、シュルカーボックス何箱分かで見る</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/shulker.png" width="640" alt="シュルカーに詰める (shulker)">
+>
+> - ツールの【見る】にある[シュルカーに詰める]は、残りの素材を、多い物から順にシュルカーボックス(27 枠)へ詰めたときの一覧です。1 枠に 1 スタックで、入りきらない分は次の箱へ続きます。
+> - 左上のボタンで[自分の担当](自分の担当の残り)と[足りない全部](設計図で足りない素材の全部)を切り替えます。
+> - 半箱(13.5 スタック)以上ある素材は、マテリアルリストと原材料の一覧の数にも「シュルカー何箱分」が添えられます。
 >
 > </details>
 
@@ -216,6 +254,23 @@
 > - ツールの「足りない素材」は、まだ集まっていない素材の一覧です。担当のいない素材が先に、次に残りの多い素材が並びます。
 > - 「担当にする」でそのまま自分の担当にでき、「詳細」でその素材の画面が開きます。担当者の名前に赤い「!」が付いているのは、3日以上なにも操作していない人です。
 > - 上の検索窓で絞り込めます。
+>
+> </details>
+
+<a id="f-ja-recipes"></a>
+
+### 手に入れ方とレシピ
+
+> <details>
+> <summary><b>作れない物の手に入れ方。持ち物の横の足りない素材</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/detail.png" width="640" alt="手に入れ方とレシピ (detail)">
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/strip.png" width="640" alt="手に入れ方とレシピ (strip)">
+>
+> - 素材の詳細には、レシピのない物(掘る物、取引、モブのドロップなど)の「手に入れ方」が出ます。原材料の分解図にも出ます。
+> - REI・EMI・JEI のどれかが入っていると、素材の詳細・分解図・足りない素材に[レシピを見る]が出て、そのMODのレシピ画面を開きます。入っていなければ、ボタンは押せません。
+> - 持ち物の画面(サバイバル)を開くと、右に「足りない」の帯が出て、選んでいる設計図で自分の担当と担当のいない素材の残りと、今いくつ持っているかを見られます(設定「持ち物の横に足りない素材」)。
+> - 原材料の分解図では、[数えない]で素材を外し、「×N 個分」で何個分作るかを変え、[材料の選び方]でタグの材料(どの板材でもよい、など)に使う物を選べます。
 >
 > </details>
 
@@ -256,6 +311,22 @@
 > - 自分が担当している素材を範囲の中のチェストに入れると、チェストを開いているあいだに「納品」として記録され、出すと減ります。シュルカーボックスごと入れた場合も、中身が納品になります。ゲーム画面の隅の残り表示と、マテリアルリストの各行(「倉庫 N」)の数も、すぐに更新されます。ホッパーなど、人の操作でない出し入れは、中身の数にだけ反映されます。
 > - 素材を探すとき: マテリアルリストで、倉庫にある素材の行の合計(「倉庫 N」のところ)をクリックすると、その素材が入ったチェストが、壁越しに金色に光り、いちばん近いチェストまでの距離がホットバーの上に出ます。もう一度クリックすると消えます。保管場所の中でチェストを開くと、上に[必要な分を取り出す]が出ます。押すと、設計図にまだ置かれていない分から、持っている分を引いた数だけ、そのチェストから持ち物に移ります(ゾーンを選んでいるときは、そのゾーンの分だけ)。
 > - 対象のブロックは、チェスト、トラップチェスト、樽、シュルカーボックス、ホッパー、ドロッパー、ディスペンサー、醸造台、書見台(置いた本)、ジュークボックス(入れたディスク)です。エンチャントテーブルと大釜はアイテムを持たないので、対象外です。エンダーチェストは場所ではなく持ち主の収納なので、範囲には入りません。そのかわり、自分のエンダーチェストの中身(中のシュルカーボックスも)は「持っている数」に入ります。素材の行のツールチップに「エンダーチェストに N 個」と出て、集めた数の自動更新と[持ち物から担当にする]にも足されます(設定「エンダーチェストも数える」でオフにできます)。
+>
+> </details>
+
+<a id="f-ja-memory"></a>
+
+### 覚えた容器と、チェストの登録
+
+> <details>
+> <summary><b>開けた容器の中身を覚えて、足りない素材を探す</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/memory.png" width="640" alt="覚えた容器と、チェストの登録 (memory)">
+>
+> - チェスト・樽・シュルカーボックス・ホッパーなどを開けると、その中身を自分のパソコンに覚えます(サーバーごと。ほかの人には送りません)。最後に開けたときの中身なので、今と違うことがあります。
+> - ホットキー「覚えた容器から探す」を押すと、選んでいる設計図で足りない素材が入った容器(96 ブロック以内)が、壁越しに光ります。もう一度押すと消えます。
+> - ツールの【見る】の[覚えた容器]で、覚えた容器の一覧を見て、素材の名前で探せます。[忘れる]で1つ、[全部忘れる]でこのサーバーの分を全部消します。設定「開けた容器を覚える」で止められます。
+> - 保管場所の中のチェストを開くと、[中身を登録]と[全部入れる]が出ます。[中身を登録]は、今チェストに入っている素材を「このチェストに入れる物」として全員に共有します。[全部入れる]は、持ち物のうち登録した素材を全部そのチェストへ移します。[登録を消す]で戻します。
 >
 > </details>
 
@@ -305,6 +376,52 @@
 > - 「履歴」は、いつ・誰が・何をしたかの記録です。検索窓で、素材名・操作の種類・人の名前から絞り込めます。
 > - 「最近の動き」は、すべての設計図の最近の変更を新しい順に並べます。
 > - 素材が揃ったときや設計図が完成したときは、画面の隅に知らせが出ます(チャットにも出す設定があります)。
+>
+> </details>
+
+<a id="f-ja-chat"></a>
+
+### 設計図のチャット
+
+> <details>
+> <summary><b>その設計図の人たちだけで話す。いない間の動きも出る</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/chat.png" width="640" alt="設計図のチャット (chat)">
+>
+> - ツールの【見る】の[チャット]は、その設計図に参加している人(または選んでいる人)にだけ見えるチャットです。[書く]で送ります。最新の 100 件を残します。
+> - ゲーム中は /msc <文> で、選んでいる設計図のチャットに送れます。届いた文は、ゲームのチャット欄にも出ます(設定「設計図のチャットを出す」)。
+> - 30 分以上いなかったあとで入ると、いない間に何があったか(動いた人数、集まった数、揃った素材、完成、あなたの作業と残り)が、画面の隅とチャット欄に出ます(設定「いない間の動きを知らせる」)。
+> - 持ち物に、自分の担当(または担当のいない素材)の残り以上を持っていると、1回だけ知らせます(設定「足りるだけ持っていたら知らせる」)。
+>
+> </details>
+
+<a id="f-ja-deadline"></a>
+
+### 担当の期限と、放置担当の解除
+
+> <details>
+> <summary><b>動きのない担当を外す。揃う日の見込み</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/deadline.png" width="640" alt="担当の期限と、放置担当の解除 (deadline)">
+>
+> - 素材の詳細の[担当の期限]で、担当者ごとに期限をつけられます。[+1日][+7日]でのばし、[期限なしに]で外します。期限が過ぎても 1 個も集めていない人は、サーバーが担当を外します(1 分ごとに確かめます)。集めた分があれば外れません。
+> - ツールの【管理】の[放置担当の解除]は、何日も動きのない人の担当を、集めた数が 0 の物だけ外す設定です。押すたびに「しない」「1 日」「3 日」「7 日」「14 日」「30 日」「サーバーの設定」と変わります。外したことは履歴に残ります。
+> - 直近 7 日の集まる速さから、「このままだと ○月○日ごろ揃います」という見込みを出します。/materialshare progress、ウェブの画面、HUD(設定「HUD に揃う日の見込み」)に出ます。記録が少ないあいだは出ません。
+>
+> </details>
+
+<a id="f-ja-preview3d"></a>
+
+### 3D プレビューと仲間の居場所
+
+> <details>
+> <summary><b>設計図を立体で見る。仲間がどこにいるかも分かる</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/p3d.png" width="640" alt="3D プレビューと仲間の居場所 (p3d)">
+>
+> - ツールの【見る】の[3D プレビュー]は、設計図を立体で見せます。ドラッグで回し、ホイールで拡大します。右上のボタンで「そのまま」「進み具合」「担当者」「素材を選ぶ」を切り替えます。高さのつまみで上の段を隠して中を見られます。
+> - 開いているあいだは、同じ世界にいる仲間(MOD を入れた人)の位置を 1 秒ごとに受け取り、立っている場所に顔と名前を出します。設計図を回転・反転して置いていても、設計図の上の正しい場所に出ます。
+> - 左上の[再生]は、使い方の「時間をさかのぼって再生する」を見てください。
 >
 > </details>
 
@@ -452,6 +569,23 @@
 > - 初回の起動で config/litematica_materialshare_server.json が作られます。「maxProjects」で、同時に共有できる設計図の数(1〜64)を決められます。
 > - データはサーバーのワールドに保存されます。MODを入れた全員が全プロジェクトを見られ、誰でも編集できます(操作は履歴に残ります)。保管場所のチェストの中身は、サーバーが読み込んでいる場所だけ数えられます。
 > - 設定ファイルの「web」で、ブラウザで見られる進み具合のページ(見るだけ)を有効にできます(初期はオフ。使い方の「ウェブで進み具合を見る」)。
+>
+> </details>
+
+<a id="f-ja-paper"></a>
+
+### Paper サーバーで使う
+
+> <details>
+> <summary><b>Paper には中継プラグインを入れる</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/paper_tools.png" width="640" alt="Paper サーバーで使う (paper_tools)">
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/ja/paper_chat.png" width="640" alt="Paper サーバーで使う (paper_chat)">
+>
+> - Paper のサーバーでは、MOD の代わりに Paper 用の中継プラグイン(litematica-materialshare-paper-<ver>.jar)を plugins に入れます。クライアントは今までどおり MOD を入れます。
+> - 使えるもの: 設計図の共有、担当、集めた数、履歴、余り、作業カード、チャット、ゴミ箱、アーカイブ、見込み日、放置担当の解除と期限、仲間の居場所。
+> - 使えないもの(世界を読む機能): 保管場所、置いた数、現場の色分け、ゾーン、融通、ウェブ画面、Discord、チェストの登録、再生。参加するとチャットに知らせが出て、ツールのそのボタンは灰色になります(押せません)。
+> - データは plugins/MaterialShare/data.bin に保存されます。ver が合わないクライアントは、参加の直後に理由つきで切られます。
 >
 > </details>
 
@@ -664,12 +798,19 @@ This add-on puts **who takes an item and how much they have collected** right in
 | Bulk assignment | Handing out everything nobody takes yet | [↓](#f-en-bulk) |
 | Work plan | Share out what to craft, smelt, cut and find, as cards | [↓](#f-en-tasks) |
 | The tools screen | Everything else, sorted into four tabs | [↓](#f-en-tools) |
+| Save as PNG or Excel | Save the progress as pictures or a table | [↓](#f-en-export) |
+| Pack into shulker boxes | See what is left as shulker boxes | [↓](#f-en-shulker) |
 | Missing items | What is not collected yet, and what nobody takes | [↓](#f-en-missing) |
+| Where to get items, and recipes | How to get items that cannot be crafted; missing items beside the inventory | [↓](#f-en-recipes) |
 | My totals | Everything you still have to collect, added up | [↓](#f-en-totals) |
 | Storage boxes | Registering chest areas; contents and who handed in | [↓](#f-en-storage) |
+| Remembered containers and storage chests | Remember what containers hold and find missing items | [↓](#f-en-memory) |
 | Zones (collect layer by layer) | Split the schematic by height and show only the chosen zone's items | [↓](#f-en-zone) |
 | The site in the colours of the people | See the blocks not placed yet in the colour of who collects them | [↓](#f-en-site) |
 | Stats and history | Who collected how much, and who did what | [↓](#f-en-stats) |
+| Project chat | Talk with the people of one project; what happened while you were away | [↓](#f-en-chat) |
+| Deadlines and idle assignments | Drop assignments that do not move; the expected day | [↓](#f-en-deadline) |
+| 3D preview and teammates | See the schematic in 3D, and where your teammates are | [↓](#f-en-preview3d) |
 | Replay the past | Watch the collected and placed counts change over time in the 3D preview | [↓](#f-en-replay) |
 | Item settings | Priority, substitute notes, split and removal | [↓](#f-en-items) |
 | Spare items | Telling the others about items you have too many of | [↓](#f-en-surplus) |
@@ -679,6 +820,7 @@ This add-on puts **who takes an item and how much they have collected** right in
 | Settings and hotkeys | Making the display and the notices fit you | [↓](#f-en-settings) |
 | Chat commands | A quick look from the chat | [↓](#f-en-commands) |
 | For server owners | Installing, the config file, where the data lives | [↓](#f-en-server) |
+| On a Paper server | Paper needs the relay plugin | [↓](#f-en-paper) |
 | Progress on the web | See progress and assignments from a phone or browser | [↓](#f-en-web) |
 
 ## Feature details
@@ -828,7 +970,37 @@ Press an entry to open its explanation and pictures.
 > - [Copy] copy the progress as text, copy for Discord, copy the unassigned items as a call for help, for Discord (all, in parts), save as CSV, back up the schematic. The CSV goes to materialshare/exports in the game folder and the backup to materialshare/backups, named with the date; the chat says where.
 > - [Manage] note, update from schematic, duplicate, rename, archive, trash, share as..., settings.
 > - "3D preview" shows the schematic in 3D. Drag to turn it, use the wheel to zoom. The buttons at the top right switch between "As built", "Progress" (missing items see-through blue), "Owners" (the colour of who collects it) and "One item" (only the chosen item lights up). The "Zone" button shows only the layers of a zone, the height slider hides the top layers so you can look inside. Big schematics stay smooth: far parts are drawn coarser.
-> - New this time: View has Chat (only the people of this project), Remembered containers and Pack into shulker boxes. Copy has Export to Excel and Export to PNG. Manage has Drop idle (days). The item details have Deadlines and Show recipe (with REI, EMI or JEI). The breakdown has Leave out, ×N copies, Ingredient choice and where to get uncrafted items. An open storage chest has Set contents and Put all in. The site colours show a wrong direction or state in orange and extra blocks in purple.
+> - The new features have pages of their own: Save as PNG or Excel, Pack into shulker boxes, Remembered containers and storage chests, Project chat, Deadlines and idle assignments, 3D preview and teammates, and Where to get items, and recipes. The site colours show a wrong direction or state in orange and extra blocks in purple (settings Outline blocks in the wrong state and Outline extra blocks).
+>
+> </details>
+
+<a id="f-en-export"></a>
+
+### Save as PNG or Excel
+
+> <details>
+> <summary><b>Save the progress as pictures or a table</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/export_png.png" width="640" alt="Save as PNG or Excel (export_png)">
+>
+> - Save as pictures (PNG) in the Copy tab of the tools saves the progress bar and a table of every item (icon, needed, collected, left, who) as pictures. You can paste them into Discord as they are. Many items make several pictures.
+> - Save as Excel saves the needed, collected and left counts, the state (collecting / done / nobody) and who of every item, and the totals per person, as an Excel table (.xlsx). Google Sheets opens it too.
+> - Both go to materialshare/exports in the game folder, named after the schematic and the time; the chat says where.
+>
+> </details>
+
+<a id="f-en-shulker"></a>
+
+### Pack into shulker boxes
+
+> <details>
+> <summary><b>See what is left as shulker boxes</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/shulker.png" width="640" alt="Pack into shulker boxes (shulker)">
+>
+> - Pack into shulker boxes in the View tab of the tools lists what is left, the most first, packed into shulker boxes of 27 slots: one stack per slot, the rest goes on in the next box.
+> - The button at the top left switches between My items (what is left of yours) and Everything missing (all the project still needs).
+> - Items of half a box (13.5 stacks) or more also show how many shulker boxes they fill in the material list and in the list of raw materials.
 >
 > </details>
 
@@ -844,6 +1016,23 @@ Press an entry to open its explanation and pictures.
 > - "Missing items" in the tools lists what is not collected yet: the items nobody takes come first, then the biggest gaps.
 > - "Take it" makes an item yours right there, and "Details" opens its screen. A red "!" after a name marks somebody who has not done anything for 3 days or more.
 > - Narrow the list down with the search box above.
+>
+> </details>
+
+<a id="f-en-recipes"></a>
+
+### Where to get items, and recipes
+
+> <details>
+> <summary><b>How to get items that cannot be crafted; missing items beside the inventory</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/detail.png" width="640" alt="Where to get items, and recipes (detail)">
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/strip.png" width="640" alt="Where to get items, and recipes (strip)">
+>
+> - The item details show where to get items that have no recipe (mined, traded, dropped by mobs and so on). The breakdown shows it too.
+> - With REI, EMI or JEI installed, the item details, the breakdown and the missing items have Show recipe, which opens that mod's recipe screen. Without one, the button cannot be pressed.
+> - The survival inventory shows a strip titled Missing at its right: what is left of your items and of the items nobody collects in the selected schematic, and how many you carry (setting Missing items beside the inventory).
+> - In the breakdown, Leave out takes an item out, ×N copies sets how many copies you build, and Ingredient choice picks what to use for tag ingredients (any planks and so on).
 >
 > </details>
 
@@ -884,6 +1073,22 @@ Press an entry to open its explanation and pictures.
 > - When you put an item you are assigned to into a chest inside an area, it is recorded as "handed in" while the chest is open, and taking it out lowers it again. A shulker box put in counts by its contents. The list in the corner of the screen and the "stored N" in each row of the material list follow at once. Moves that no player makes, such as hoppers, only change the contents count.
 > - Finding a material: in the material list, click the total of an item that lies in the storage (where "stored N" shows). The chests that hold it light up in gold through walls, and the distance to the nearest one shows above the hotbar; click again to stop. When you open a chest inside a storage box, [Take what I need] shows above it: it moves into your inventory what the schematic still misses in the world, minus what you carry (only the chosen zone's items when a zone is chosen).
 > - The blocks that count are chests, trapped chests, barrels, shulker boxes, hoppers, droppers, dispensers, brewing stands, lecterns (the book on them) and jukeboxes (the disc inside). Enchanting tables and cauldrons are not counted because they hold no items. Ender chests hold a player's items, not a place's, so they are not part of a box. Instead, what lies in your own ender chest (shulker boxes inside included) counts as what you have: the tooltip of an item's row shows "In your ender chest: N", and it is added to the automatic collected counts and to [Take what I carry] (turn it off with the setting "Count my ender chest too").
+>
+> </details>
+
+<a id="f-en-memory"></a>
+
+### Remembered containers and storage chests
+
+> <details>
+> <summary><b>Remember what containers hold and find missing items</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/memory.png" width="640" alt="Remembered containers and storage chests (memory)">
+>
+> - When you open a chest, barrel, shulker box, hopper and so on, its contents are remembered on your own computer (per server; nothing is sent to others). It is what it held when you last opened it, so it may differ now.
+> - The hotkey Find missing items in remembered containers lights up, through walls, the remembered containers within 96 blocks that hold items the selected schematic still misses. Press it again to clear them.
+> - Remembered containers in the View tab of the tools lists them and finds them by item name. Forget removes one, Forget all removes all of this server. The setting Remember opened containers turns it off.
+> - A chest inside a storage area shows Set contents and Put all in. Set contents shares the items that are in the chest now as what goes into this chest. Put all in moves every such item from your inventory into the chest. Clear undoes it.
 >
 > </details>
 
@@ -933,6 +1138,52 @@ Press an entry to open its explanation and pictures.
 > - "History" is the record of who did what and when. The search box narrows it down by item name, kind of action or player.
 > - "Recent activity" shows the latest changes of every schematic, newest first.
 > - A notice appears in the corner when materials or a whole schematic are complete (a setting also writes it into the chat).
+>
+> </details>
+
+<a id="f-en-chat"></a>
+
+### Project chat
+
+> <details>
+> <summary><b>Talk with the people of one project; what happened while you were away</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/chat.png" width="640" alt="Project chat (chat)">
+>
+> - Chat in the View tab of the tools is a chat only the people of that project (or who have it selected) see. Write sends a message. The last 100 are kept.
+> - In the game, /msc <text> sends to the selected project. Messages also show in the game chat (setting Show the project chat).
+> - When you come back after 30 minutes or more, a summary of what happened while you were away (how many people did something, how many items came in, completed items, completion, your work cards and what is left for you) shows in the corner and in the chat (setting Show what happened while I was away).
+> - When you carry at least what is left of one of your items (or one nobody collects), you are told once (setting Tell me when I carry enough).
+>
+> </details>
+
+<a id="f-en-deadline"></a>
+
+### Deadlines and idle assignments
+
+> <details>
+> <summary><b>Drop assignments that do not move; the expected day</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/deadline.png" width="640" alt="Deadlines and idle assignments (deadline)">
+>
+> - Deadlines in the item details sets a deadline for each person who collects the item. +1 day and +7 days move it later, No deadline removes it. When it has passed and the person has collected nothing, the server drops the assignment (it checks every minute). Anyone who collected some keeps it.
+> - Drop idle in the Manage tab of the tools drops the assignments of people who did nothing for some days, only for items they collected none of. Each press goes: off, 1, 3, 7, 14, 30 days, the server's setting. The history keeps what was dropped.
+> - From the pace of the last 7 days, an expected day of completion is shown in /materialshare progress, on the web page and in the HUD (setting Expected day in the HUD). It needs some days of records first.
+>
+> </details>
+
+<a id="f-en-preview3d"></a>
+
+### 3D preview and teammates
+
+> <details>
+> <summary><b>See the schematic in 3D, and where your teammates are</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/p3d.png" width="640" alt="3D preview and teammates (p3d)">
+>
+> - 3D preview in the View tab of the tools shows the schematic in 3D. Drag to turn it, use the wheel to zoom. The buttons at the top right switch between As built, Progress, Owners and One item. The height slider hides the upper layers so you can look inside.
+> - While it is open, the places of your teammates in the same world (with the mod) come in every second: their faces and names show where they stand, at the right place on the model even when the schematic is placed turned or mirrored.
+> - For Replay at the top left, see the page Replay the past.
 >
 > </details>
 
@@ -1080,6 +1331,23 @@ Press an entry to open its explanation and pictures.
 > - config/litematica_materialshare_server.json is created on the first start. "maxProjects" sets how many schematics can be shared at once (1-64).
 > - The data is stored in the world. Everybody with the mod sees all projects and can edit them (every action is in the history). The contents of storage chests are counted only where the server has the chunks loaded.
 > - The "web" part of the settings file turns on a read-only progress page for browsers (off by default; see "Progress on the web").
+>
+> </details>
+
+<a id="f-en-paper"></a>
+
+### On a Paper server
+
+> <details>
+> <summary><b>Paper needs the relay plugin</b></summary>
+>
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/paper_tools.png" width="640" alt="On a Paper server (paper_tools)">
+> <img src="src/main/resources/assets/litematica_materialshare/textures/gui/help/en/paper_chat.png" width="640" alt="On a Paper server (paper_chat)">
+>
+> - A Paper server gets the relay plugin for Paper (litematica-materialshare-paper-<version>.jar) in plugins instead of the mod. The players keep the mod.
+> - What works: sharing schematics, assignments, counts, history, spare items, work cards, chat, the trash, the archive, the expected day, dropping idle assignments and deadlines, and teammates in the 3D preview.
+> - What does not (it needs to read the world): storage, placed counts, site colours, zones, trades between projects, the web page, Discord, storage chest contents and replay. When you join, the chat says so, and those buttons of the tools are grey (cannot be pressed).
+> - The data is kept in plugins/MaterialShare/data.bin. A player with a version that does not match is sent away right after joining, with the reason.
 >
 > </details>
 
