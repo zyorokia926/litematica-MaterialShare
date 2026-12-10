@@ -250,17 +250,32 @@ public final class McClientCompat {
         return state.isReplaceable();
     }
 
-    /** Reads a part of the last frame (pixels, top left origin) and saves it as a PNG file. */
+
+    /** The items each ingredient of a recipe can be (empty ingredients left out). */
+    public static java.util.List<net.minecraft.item.ItemStack[]> ingredientChoices(net.minecraft.recipe.Recipe<?> recipe) {
+        return java.util.List.of(); // the client has no recipes from 1.21.2 on
+    }
+
+    /** Whether the screen shows its recipe book (the missing-items strip makes room for it). */
+    public static boolean recipeBookOpen(Object screen) {
+        return false; // the recipe book of RecipeBookScreen is not reachable
+    }
+
+    /** Reads a part of the last frame (pixels, top left origin) and saves it as a PNG file (from 1.21.5 the frame comes a little later). */
     public static void saveFrameRegion(net.minecraft.client.MinecraftClient client, int x, int y, int w, int h, java.nio.file.Path file) throws java.io.IOException {
-        try (net.minecraft.client.texture.NativeImage frame = net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.getFramebuffer())) {
-            int x0 = Math.max(0, Math.min(x, frame.getWidth() - 1));
-            int y0 = Math.max(0, Math.min(y, frame.getHeight() - 1));
-            int cw = Math.max(1, Math.min(w, frame.getWidth() - x0));
-            int ch = Math.max(1, Math.min(h, frame.getHeight() - y0));
-            try (net.minecraft.client.texture.NativeImage part = new net.minecraft.client.texture.NativeImage(cw, ch, false)) {
-                frame.copyRect(part, x0, y0, 0, 0, cw, ch, false, false);
-                part.writeTo(file);
+        net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.getFramebuffer(), frame -> {
+            try (frame) {
+                int x0 = Math.max(0, Math.min(x, frame.getWidth() - 1));
+                int y0 = Math.max(0, Math.min(y, frame.getHeight() - 1));
+                int cw = Math.max(1, Math.min(w, frame.getWidth() - x0));
+                int ch = Math.max(1, Math.min(h, frame.getHeight() - y0));
+                try (net.minecraft.client.texture.NativeImage part = new net.minecraft.client.texture.NativeImage(cw, ch, false)) {
+                    frame.copyRect(part, x0, y0, 0, 0, cw, ch, false, false);
+                    part.writeTo(file);
+                }
+            } catch (java.io.IOException e) {
+                System.err.println("[MaterialShare] could not save " + file + ": " + e);
             }
-        }
+        });
     }
 }

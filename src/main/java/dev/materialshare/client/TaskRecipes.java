@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
-import net.minecraft.recipe.Ingredient;
 
 /** Gives {@link TaskPlanner} the recipes of the crafting table, the furnace and the stonecutter of the game. */
 final class TaskRecipes {
@@ -44,12 +43,9 @@ final class TaskRecipes {
             return;
         }
         Map<String, Integer> ingredients = new LinkedHashMap<>();
-        for (Ingredient ingredient : recipe.getIngredients()) {
-            if (ingredient.isEmpty()) {
-                continue;
-            }
+        for (ItemStack[] choices : dev.materialshare.McClientCompat.ingredientChoices(recipe)) {
             String chosen = null;
-            for (ItemStack stack : ingredient.getMatchingStacks()) {
+            for (ItemStack stack : choices) {
                 String id = dev.materialshare.McCompat.itemId(stack.getItem()).toString();
                 if (chosen == null) {
                     chosen = id;

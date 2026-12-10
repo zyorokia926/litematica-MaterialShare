@@ -222,4 +222,20 @@ public final class McClientCompat {
     public static org.joml.Matrix4f guiMatrix(net.minecraft.client.gui.DrawContext g) {
         return g.getMatrices().peek().getPositionMatrix();
     }
+
+    /** The items each ingredient of a recipe can be (empty ingredients left out). */
+    public static java.util.List<net.minecraft.item.ItemStack[]> ingredientChoices(net.minecraft.recipe.Recipe<?> recipe) {
+        java.util.List<net.minecraft.item.ItemStack[]> out = new java.util.ArrayList<>();
+        for (net.minecraft.recipe.Ingredient ingredient : recipe.getIngredients()) {
+            if (!ingredient.isEmpty()) {
+                out.add(ingredient.getMatchingStacks());
+            }
+        }
+        return out;
+    }
+
+    /** Whether the screen shows its recipe book (the missing-items strip makes room for it). */
+    public static boolean recipeBookOpen(Object screen) {
+        return screen instanceof net.minecraft.client.gui.screen.ingame.InventoryScreen inv && inv.getRecipeBookWidget().isOpen();
+    }
 }

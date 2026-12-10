@@ -1,6 +1,5 @@
 package dev.materialshare.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.materialshare.client.config.Configs;
 import dev.materialshare.common.Entry;
 import dev.materialshare.common.Project;
@@ -16,18 +15,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 
 /**
  * The site in the colours of the people: compares the selected Litematica placement with the world, a few columns of 16 x
@@ -44,11 +35,11 @@ public final class SitePaint {
     private static final int MAX_MARKS_PER_COLUMN = 4096;
     private static final int MAX_DRAWN = 12_000;
     private static final int SEND_EVERY_TICKS = 40;
-    private static final int RED = 0xFFFF4040;
+    static final int RED = 0xFFFF4040;
     /** Right block, wrong direction or state (a stair turned the other way, a slab on the wrong half). */
-    private static final int ORANGE = 0xFFFFA030;
+    static final int ORANGE = 0xFFFFA030;
     /** Something stands where the schematic has air. */
-    private static final int PURPLE = 0xFFC060FF;
+    static final int PURPLE = 0xFFC060FF;
     /** Marks of the kinds that are not "not placed yet" (those hold the item id). */
     static final String WRONG_STATE = "\u0001state";
     static final String EXTRA = "\u0001extra";
@@ -341,32 +332,27 @@ public final class SitePaint {
         return colors[colors.length - 1];
     }
 
-    public static void render(WorldRenderContext ctx) {
+    /** What the site colouring draws this frame (null = nothing): the fills (packed positions, colours) and three outlines. */
+    public record Marks(long[] fills, int[] colors, int n, List<Long> wrong, List<Long> wrongState, List<Long> extra) {
+    }
+
+    /** Called by StorageRender every frame (it draws them the way of each Minecraft version). */
+    public static Marks marks() {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || client.player == null || client.options.hudHidden || !Configs.Generic.SHOW_SITE.getBooleanValue()
                 || project == null || scanned.isEmpty()) {
-            return;
+            return null;
         }
         Project p = ClientProjectCache.get(project).orElse(null);
         if (p == null) {
-            return;
+            return null;
         }
         look(p);
         int reach = Configs.Generic.SITE_DISTANCE.getIntegerValue();
         int reach2 = reach * reach;
         BlockPos me = client.player.getBlockPos();
-        MatrixStack m = ctx.matrixStack();
-        Vec3d cam = ctx.camera().getPos();
-        m.push();
-        m.translate(-cam.x, -cam.y, -cam.z);
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
-        RenderSystem.depthMask(false);
-        dev.materialshare.McClientCompat.useShaderPositionColor();
-        BufferBuilder fill = Tessellator.getInstance().getBuffer();
-        fill.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        long[] fills = new long[MAX_DRAWN];
+        int[] colors = new int[MAX_DRAWN];
         List<Long> wrong = new ArrayList<>();
         List<Long> wrongState = new ArrayList<>();
         List<Long> extra = new ArrayList<>();
@@ -391,52 +377,14 @@ public final class SitePaint {
                     extra.add(l);
                     continue;
                 }
-                int argb = colorAt(c.items[i], l);
-                float r = (argb >> 16 & 255) / 255f, g = (argb >> 8 & 255) / 255f, bl = (argb & 255) / 255f;
-                box(m, fill, x + 0.1f, y + 0.1f, z + 0.1f, x + 0.9f, y + 0.9f, z + 0.9f, r, g, bl, 0.38f);
+                fills[drawn] = l;
+                colors[drawn] = colorAt(c.items[i], l);
                 drawn++;
             }
         }
-        Tessellator.getInstance().draw();
-        RenderSystem.depthMask(true);
-        if (!wrong.isEmpty() || !wrongState.isEmpty() || !extra.isEmpty()) {
-            dev.materialshare.McClientCompat.useShaderLines();
-            RenderSystem.lineWidth(2f);
-            BufferBuilder lines = Tessellator.getInstance().getBuffer();
-            lines.begin(VertexFormat.DrawMode.LINES, VertexFormats.LINES);
-            outline(m, lines, wrong, RED);
-            outline(m, lines, wrongState, ORANGE);
-            outline(m, lines, extra, PURPLE);
-            Tessellator.getInstance().draw();
-            RenderSystem.lineWidth(1f);
+        if (drawn == 0 && wrong.isEmpty() && wrongState.isEmpty() && extra.isEmpty()) {
+            return null;
         }
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
-        m.pop();
-    }
-
-    private static void outline(MatrixStack m, BufferBuilder lines, List<Long> where, int color) {
-        for (long l : where) {
-            int x = BlockPos.unpackLongX(l), y = BlockPos.unpackLongY(l), z = BlockPos.unpackLongZ(l);
-            WorldRenderer.drawBox(m, lines, x - 0.01, y - 0.01, z - 0.01, x + 1.01, y + 1.01, z + 1.01,
-                    (color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 1f);
-        }
-    }
-
-    private static void box(MatrixStack m, BufferBuilder b, float x1, float y1, float z1, float x2, float y2, float z2,
-            float r, float g, float bl, float a) {
-        var mat = m.peek().getPositionMatrix();
-        float[][] faces = {
-            {x1, y1, z1, x2, y1, z1, x2, y1, z2, x1, y1, z2},
-            {x1, y2, z1, x1, y2, z2, x2, y2, z2, x2, y2, z1},
-            {x1, y1, z1, x1, y2, z1, x2, y2, z1, x2, y1, z1},
-            {x1, y1, z2, x2, y1, z2, x2, y2, z2, x1, y2, z2},
-            {x1, y1, z1, x1, y1, z2, x1, y2, z2, x1, y2, z1},
-            {x2, y1, z1, x2, y2, z1, x2, y2, z2, x2, y1, z2}};
-        for (float[] v : faces) {
-            for (int i = 0; i < 12; i += 3) {
-                b.vertex(mat, v[i], v[i + 1], v[i + 2]).color(r, g, bl, a).next();
-            }
-        }
+        return new Marks(fills, colors, drawn, wrong, wrongState, extra);
     }
 }

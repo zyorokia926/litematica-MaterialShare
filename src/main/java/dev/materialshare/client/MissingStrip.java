@@ -53,7 +53,7 @@ public final class MissingStrip {
 
     private static void draw(MinecraftClient client, Screen screen, MatrixStack matrices) {
         if (!Configs.Generic.MISSING_STRIP.getBooleanValue() || client.player == null
-                || (screen instanceof InventoryScreen inv && inv.getRecipeBookWidget().isOpen())) {
+                || dev.materialshare.McClientCompat.recipeBookOpen(screen)) {
             return;
         }
         Project p = ClientProjectCache.selected().orElse(null);

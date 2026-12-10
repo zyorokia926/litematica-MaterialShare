@@ -37,7 +37,6 @@ public final class ClientNet implements ClientModInitializer {
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(MissingStrip::onScreenInit);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(HudOverlay::render);
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(StorageRender::render);
-        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(SitePaint::render);
         dev.materialshare.McClientCompat.registerCommands();
     }
 

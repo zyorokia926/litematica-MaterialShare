@@ -123,7 +123,10 @@ public final class StorageRender {
         }
         boolean marks = StorageMarks.dimension().equals(dim) && (StorageMarks.a() != null || StorageMarks.b() != null);
         List<BlockPos> found = Pickup.shown(dim);
-        if (areas.isEmpty() && !marks && found.isEmpty()) {
+        List<BlockPos> remembered = ContainerMemory.shown(dim);
+        SitePaint.Marks site = SitePaint.marks();
+        if (areas.isEmpty() && !marks && found.isEmpty() && remembered.isEmpty()) {
+            drawSite(stack, site);
             return;
         }
         MatrixStack m = stack != null ? stack : new MatrixStack();
@@ -154,6 +157,11 @@ public final class StorageRender {
                 box(m.peek(), buf, p.getX() - 0.05, p.getY() - 0.05, p.getZ() - 0.05, p.getX() + 1.05,
                         p.getY() + 1.05, p.getZ() + 1.05, 1f, 0.85f, 0.1f, 1f, width);
             }
+            for (BlockPos p : remembered) {
+                // remembered containers that hold missing items: light blue
+                box(m.peek(), buf, p.getX() - 0.08, p.getY() - 0.08, p.getZ() - 0.08, p.getX() + 1.08,
+                        p.getY() + 1.08, p.getZ() + 1.08, 0.3f, 0.85f, 1f, alpha, width);
+            }
             out.draw();
         }
         // a faint fill, so the box reads as a coloured volume and not only as thin lines
@@ -172,6 +180,48 @@ public final class StorageRender {
             VertexConsumer gold = out.getBuffer(FILL_THROUGH);
             for (BlockPos p : found) {
                 fillBox(m, gold, p.getX(), p.getY(), p.getZ(), p.getX() + 1, p.getY() + 1, p.getZ() + 1, 1f, 0.85f, 0.1f, 0.4f);
+            }
+            out.draw();
+        }
+        m.pop();
+        drawSite(stack, site);
+    }
+
+
+    /** The site colouring (SitePaint): a fill on the blocks placed right, outlines on the wrong ones. */
+    private static void drawSite(MatrixStack stack, SitePaint.Marks site) {
+        if (site == null) {
+            return;
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        MatrixStack m = stack != null ? stack : new MatrixStack();
+        Vec3d cam = client.gameRenderer.getCamera().getCameraPos();
+        m.push();
+        m.translate(-cam.x, -cam.y, -cam.z);
+        VertexConsumerProvider.Immediate out = VertexConsumerProvider.immediate(BUFFER);
+        if (site.n() > 0) {
+            VertexConsumer fill = out.getBuffer(FILL);
+            for (int i = 0; i < site.n(); i++) {
+                long l = site.fills()[i];
+                int x = BlockPos.unpackLongX(l), y = BlockPos.unpackLongY(l), z = BlockPos.unpackLongZ(l);
+                int argb = site.colors()[i];
+                fillBox(m, fill, x + 0.1f, y + 0.1f, z + 0.1f, x + 0.9f, y + 0.9f, z + 0.9f,
+                        (argb >> 16 & 255) / 255f, (argb >> 8 & 255) / 255f, (argb & 255) / 255f, 0.38f);
+            }
+            out.draw();
+        }
+        if (!site.wrong().isEmpty() || !site.wrongState().isEmpty() || !site.extra().isEmpty()) {
+            float width = 2f;
+            VertexConsumer buf = out.getBuffer(LINES_3);
+            int[] colors = {SitePaint.RED, SitePaint.ORANGE, SitePaint.PURPLE};
+            List<List<Long>> lists = List.of(site.wrong(), site.wrongState(), site.extra());
+            for (int k = 0; k < 3; k++) {
+                int color = colors[k];
+                float r = (color >> 16 & 255) / 255f, g = (color >> 8 & 255) / 255f, bl = (color & 255) / 255f;
+                for (long l : lists.get(k)) {
+                    int x = BlockPos.unpackLongX(l), y = BlockPos.unpackLongY(l), z = BlockPos.unpackLongZ(l);
+                    box(m.peek(), buf, x - 0.01, y - 0.01, z - 0.01, x + 1.01, y + 1.01, z + 1.01, r, g, bl, 1f, width);
+                }
             }
             out.draw();
         }

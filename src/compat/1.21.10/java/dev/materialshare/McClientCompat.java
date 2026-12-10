@@ -60,9 +60,14 @@ public final class McClientCompat {
     /** Registers /materialshare (the client command API of Fabric API from 1.19 on is the "v2" one). */
     public static void registerCommands() {
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register(
-                (dispatcher, registryAccess) -> dispatcher.register(dev.materialshare.client.ClientCommands.tree(
+                (dispatcher, registryAccess) -> {
+                    dispatcher.register(dev.materialshare.client.ClientCommands.tree(
                         net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal,
-                        net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::argument)));
+                        net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::argument));
+                    dispatcher.register(dev.materialshare.client.ClientCommands.chatTree(
+                        net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal,
+                        net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::argument));
+                });
     }
 
     /** The stream of a file in the resource packs, or null when there is none. */
@@ -173,5 +178,104 @@ public final class McClientCompat {
     /** A vanilla button (for adding to a vanilla screen). */
     public static net.minecraft.client.gui.widget.ButtonWidget button(int x, int y, int w, int h, String text, Runnable onPress) {
         return net.minecraft.client.gui.widget.ButtonWidget.builder(dev.materialshare.McCompat.literal(text), b -> onPress.run()).dimensions(x, y, w, h).build();
+    }
+
+    /** Whether the 3D preview works here (its drawing is written for the GL of Minecraft up to 1.21.4). */
+    public static final boolean HAS_3D = false;
+
+    /** The matrix stack of a screen's drawing; from 1.21.6 on it also tells NeoGfx the draw context of the frame. */
+    public static org.joml.Matrix3x2fStack pose(net.minecraft.client.gui.DrawContext g) {
+        dev.materialshare.NeoGfx.context(g);
+        return g.getMatrices();
+    }
+
+    public static void push(net.minecraft.client.gui.DrawContext g) {
+        g.getMatrices().pushMatrix();
+    }
+
+    public static void pop(net.minecraft.client.gui.DrawContext g) {
+        g.getMatrices().popMatrix();
+    }
+
+    public static void translate(net.minecraft.client.gui.DrawContext g, double x, double y, double z) {
+        g.getMatrices().translate((float) x, (float) y);
+    }
+
+    public static void scale(net.minecraft.client.gui.DrawContext g, double x, double y, double z) {
+        g.getMatrices().scale((float) x, (float) y);
+    }
+
+    /** The GUI matrix as a 4x4 JOML matrix (the 3D preview places its picture with it). */
+    public static org.joml.Matrix4f guiMatrix(net.minecraft.client.gui.DrawContext g) {
+        org.joml.Matrix3x2f m = g.getMatrices();
+        return new org.joml.Matrix4f(m.m00, m.m01, 0, 0, m.m10, m.m11, 0, 0, 0, 0, 1, 0, m.m20, m.m21, 0, 1);
+    }
+
+    /** A chat text that opens the address in the browser when clicked (the game asks first). */
+    public static net.minecraft.text.MutableText link(String text, String url) {
+        return net.minecraft.text.Text.literal(text).setStyle(net.minecraft.text.Style.EMPTY
+                .withColor(net.minecraft.util.Formatting.AQUA).withUnderline(true)
+                .withClickEvent(new net.minecraft.text.ClickEvent.OpenUrl(java.net.URI.create(url)))
+                .withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(net.minecraft.text.Text.literal(url))));
+    }
+
+    /** The host name the player typed to join this server ("localhost" in a world of their own), without the port. */
+    public static String serverHost(net.minecraft.client.MinecraftClient client) {
+        if (client.isIntegratedServerRunning() || client.getCurrentServerEntry() == null) {
+            return "localhost";
+        }
+        String a = client.getCurrentServerEntry().address.trim();
+        if (a.startsWith("[")) {
+            int end = a.indexOf(']');
+            return end > 0 ? a.substring(0, end + 1) : a;
+        }
+        int colon = a.indexOf(':');
+        return colon >= 0 && a.indexOf(':', colon + 1) < 0 ? a.substring(0, colon) : a;
+    }
+
+    public static java.util.List<? extends net.minecraft.recipe.Recipe<?>> smeltingRecipes(net.minecraft.recipe.RecipeManager manager) {
+        return java.util.List.of();
+    }
+
+    public static java.util.List<? extends net.minecraft.recipe.Recipe<?>> stonecuttingRecipes(net.minecraft.recipe.RecipeManager manager) {
+        return java.util.List.of();
+    }
+
+    /** What any recipe makes. */
+    public static net.minecraft.item.ItemStack anyRecipeOutput(Object recipe, net.minecraft.client.MinecraftClient client) {
+        return net.minecraft.item.ItemStack.EMPTY;
+    }
+
+    /** The items each ingredient of a recipe can be (empty ingredients left out). */
+    public static java.util.List<net.minecraft.item.ItemStack[]> ingredientChoices(net.minecraft.recipe.Recipe<?> recipe) {
+        return java.util.List.of(); // the client has no recipes from 1.21.2 on
+    }
+
+    /** Whether the screen shows its recipe book (the missing-items strip makes room for it). */
+    public static boolean recipeBookOpen(Object screen) {
+        return false; // the recipe book of RecipeBookScreen is not reachable
+    }
+
+    /** Grass, snow layers, flowers and the like: blocks a player places over without thinking (not "extra" blocks). */
+    public static boolean isReplaceable(net.minecraft.block.BlockState state) {
+        return state.isReplaceable();
+    }
+
+    /** Reads a part of the last frame (pixels, top left origin) and saves it as a PNG file (from 1.21.5 the frame comes a little later). */
+    public static void saveFrameRegion(net.minecraft.client.MinecraftClient client, int x, int y, int w, int h, java.nio.file.Path file) throws java.io.IOException {
+        net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.getFramebuffer(), frame -> {
+            try (frame) {
+                int x0 = Math.max(0, Math.min(x, frame.getWidth() - 1));
+                int y0 = Math.max(0, Math.min(y, frame.getHeight() - 1));
+                int cw = Math.max(1, Math.min(w, frame.getWidth() - x0));
+                int ch = Math.max(1, Math.min(h, frame.getHeight() - y0));
+                try (net.minecraft.client.texture.NativeImage part = new net.minecraft.client.texture.NativeImage(cw, ch, false)) {
+                    frame.copyRect(part, x0, y0, 0, 0, cw, ch, false, false);
+                    part.writeTo(file);
+                }
+            } catch (java.io.IOException e) {
+                System.err.println("[MaterialShare] could not save " + file + ": " + e);
+            }
+        });
     }
 }

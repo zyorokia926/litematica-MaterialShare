@@ -63,7 +63,9 @@ public final class StorageRender {
         boolean marks = StorageMarks.dimension().equals(dim) && (StorageMarks.a() != null || StorageMarks.b() != null);
         List<BlockPos> found = Pickup.shown(dim);
         List<BlockPos> remembered = ContainerMemory.shown(dim);
+        SitePaint.Marks site = SitePaint.marks();
         if (areas.isEmpty() && !marks && found.isEmpty() && remembered.isEmpty()) {
+            drawSite(ctx, site);
             return;
         }
         MatrixStack m = ctx.matrixStack();
@@ -140,6 +142,60 @@ public final class StorageRender {
         RenderSystem.disableBlend();
         RenderSystem.lineWidth(1f);
         m.pop();
+        drawSite(ctx, site);
+    }
+
+
+    /** The site colouring (SitePaint): a fill on the blocks placed right, outlines on the wrong ones. */
+    private static void drawSite(WorldRenderContext ctx, SitePaint.Marks site) {
+        if (site == null) {
+            return;
+        }
+        MatrixStack m = ctx.matrixStack();
+        Vec3d cam = ctx.camera().getPos();
+        m.push();
+        m.translate(-cam.x, -cam.y, -cam.z);
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        if (site.n() > 0) {
+            RenderSystem.depthMask(false);
+            dev.materialshare.McClientCompat.useShaderPositionColor();
+            BufferBuilder paint = Tessellator.getInstance().getBuffer();
+            paint.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            for (int i = 0; i < site.n(); i++) {
+                long l = site.fills()[i];
+                int x = BlockPos.unpackLongX(l), y = BlockPos.unpackLongY(l), z = BlockPos.unpackLongZ(l);
+                int argb = site.colors()[i];
+                fillBox(m, paint, x + 0.1f, y + 0.1f, z + 0.1f, x + 0.9f, y + 0.9f, z + 0.9f,
+                        (argb >> 16 & 255) / 255f, (argb >> 8 & 255) / 255f, (argb & 255) / 255f, 0.38f);
+            }
+            Tessellator.getInstance().draw();
+            RenderSystem.depthMask(true);
+        }
+        if (!site.wrong().isEmpty() || !site.wrongState().isEmpty() || !site.extra().isEmpty()) {
+            dev.materialshare.McClientCompat.useShaderLines();
+            RenderSystem.lineWidth(2f);
+            BufferBuilder edge = Tessellator.getInstance().getBuffer();
+            edge.begin(VertexFormat.DrawMode.LINES, VertexFormats.LINES);
+            siteOutline(m, edge, site.wrong(), SitePaint.RED);
+            siteOutline(m, edge, site.wrongState(), SitePaint.ORANGE);
+            siteOutline(m, edge, site.extra(), SitePaint.PURPLE);
+            Tessellator.getInstance().draw();
+            RenderSystem.lineWidth(1f);
+        }
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+        m.pop();
+    }
+
+    private static void siteOutline(MatrixStack m, BufferBuilder buf, List<Long> where, int color) {
+        for (long l : where) {
+            int x = BlockPos.unpackLongX(l), y = BlockPos.unpackLongY(l), z = BlockPos.unpackLongZ(l);
+            WorldRenderer.drawBox(m, buf, x - 0.01, y - 0.01, z - 0.01, x + 1.01, y + 1.01, z + 1.01,
+                    (color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 1f);
+        }
     }
 
     private static void corner(MatrixStack m, BufferBuilder buf, BlockPos p, float alpha) {

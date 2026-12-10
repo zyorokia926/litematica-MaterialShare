@@ -261,4 +261,14 @@ public final class McClientCompat {
     public static org.joml.Matrix4f guiMatrix(net.minecraft.client.gui.DrawContext g) {
         return g.getMatrices().peek().getPositionMatrix();
     }
+
+    /** The items each ingredient of a recipe can be (empty ingredients left out). */
+    public static java.util.List<net.minecraft.item.ItemStack[]> ingredientChoices(net.minecraft.recipe.Recipe<?> recipe) {
+        return java.util.List.of(); // the client has no recipes from 1.21.2 on
+    }
+
+    /** Whether the screen shows its recipe book (the missing-items strip makes room for it). */
+    public static boolean recipeBookOpen(Object screen) {
+        return false; // the recipe book of RecipeBookScreen is not reachable
+    }
 }

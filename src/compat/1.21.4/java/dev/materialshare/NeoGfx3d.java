@@ -68,7 +68,7 @@ public final class NeoGfx3d {
 
     public static boolean opaque(BlockState s) {
         try {
-            return s.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+            return s.isOpaqueFullCube();
         } catch (RuntimeException e) {
             return false;
         }
@@ -152,8 +152,8 @@ public final class NeoGfx3d {
             for (Object o : quads[d]) {
                 BakedQuad q = (BakedQuad) o;
                 int c = color;
-                if (q.hasColor()) {
-                    int t = tints[Math.min(3, Math.max(0, q.getColorIndex()))];
+                if (q.hasTint()) {
+                    int t = tints[Math.min(3, Math.max(0, q.getTintIndex()))];
                     if (t != -1) {
                         c = mul(c, 0xFF000000 | t);
                     }
@@ -230,7 +230,7 @@ public final class NeoGfx3d {
         float sh = client.getWindow().getScaledHeight();
         projection = new Matrix4f().translate((x + w / 2.0F) / sw * 2.0F - 1.0F, 1.0F - (y + h / 2.0F) / sh * 2.0F, 0.0F)
                 .scale(w / sw, h / sh, 1.0F).mul(persp);
-        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, MinecraftClient.IS_SYSTEM_MAC);
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
     }
@@ -274,6 +274,6 @@ public final class NeoGfx3d {
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
-        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, MinecraftClient.IS_SYSTEM_MAC);
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT);
     }
 }
