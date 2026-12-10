@@ -423,7 +423,7 @@
 > - 開いているあいだは、同じ世界にいる仲間(MOD を入れた人)の位置を 1 秒ごとに受け取り、立っている場所に顔と名前を出します。設計図を回転・反転して置いていても、設計図の上の正しい場所に出ます。
 > - 左上の[再生]は、使い方の「時間をさかのぼって再生する」を見てください。
 >
-> ⚠️ **ver ごとの注意**: 3D プレビューは、Minecraft 1.16〜1.21.4 で使えます。1.21.5 以降(26.x を含む)では、まだ使えません([3D プレビュー]のボタンは灰色になります)。
+> ⚠️ **ver ごとの注意**: 3D プレビュー(リプレイを含む)は、Minecraft 1.16〜1.21.4 で使えます。1.21.5〜1.21.11 と 26.1〜26.3 では使えません([3D プレビュー]のボタンは灰色になります)。理由: 3D プレビューは Minecraft の描画のしくみ(OpenGL のバッファーとシェーダー)で設計図を直接描いています。1.21.5 でこのしくみが新しいもの(パイプラインとレンダーパス)に置き換わり、26.x では画面の描き方と描画の裏側(Vulkan にも対応)がさらに変わりました。描画の部分を新しいしくみ向けに書き直す必要があり、まだ終わっていません。無理に動かすとゲームが落ちるおそれがあるので、ボタンを灰色にしています(書き直しは今後の ver で行う予定)。
 >
 > </details>
 
@@ -1187,7 +1187,7 @@ Press an entry to open its explanation and pictures.
 > - While it is open, the places of your teammates in the same world (with the mod) come in every second: their faces and names show where they stand, at the right place on the model even when the schematic is placed turned or mirrored.
 > - For Replay at the top left, see the page Replay the past.
 >
-> ⚠️ **Note for some versions**: The 3D preview works on Minecraft 1.16 to 1.21.4. From 1.21.5 on (26.x included) it is not available yet (the [3D preview] button is grey).
+> ⚠️ **Note for some versions**: The 3D preview (and the replay) works on Minecraft 1.16 to 1.21.4. It is not available on 1.21.5 to 1.21.11 and 26.1 to 26.3 (the [3D preview] button is grey). Why: the 3D preview draws the schematic itself with Minecraft's rendering system (OpenGL buffers and shaders). 1.21.5 replaced that system with a new one (pipelines and render passes), and 26.x changed how screens are drawn and the rendering behind them again (built to also run on Vulkan). The drawing has to be rewritten for the new system, which is not done yet. Running the old code could crash the game, so the button is grey (the rewrite is planned for a later version).
 >
 > </details>
 
