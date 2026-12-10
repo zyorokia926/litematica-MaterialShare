@@ -137,4 +137,121 @@ public final class McClientCompat {
     public static net.minecraft.client.gui.widget.ButtonWidget button(int x, int y, int w, int h, String text, Runnable onPress) {
         return new net.minecraft.client.gui.widget.ButtonWidget(x, y, w, h, dev.materialshare.McCompat.literal(text), b -> onPress.run());
     }
+
+    /** Whether the 3D preview works here (its drawing is written for the GL of Minecraft up to 1.21.4). */
+    public static final boolean HAS_3D = true;
+
+    /** The matrix stack of a screen's drawing (DrawContext from 1.20 on). */
+    public static net.minecraft.client.util.math.MatrixStack pose(net.minecraft.client.util.math.MatrixStack matrices) {
+        return matrices;
+    }
+
+    public static void push(net.minecraft.client.util.math.MatrixStack g) {
+        g.push();
+    }
+
+    public static void pop(net.minecraft.client.util.math.MatrixStack g) {
+        g.pop();
+    }
+
+    public static void translate(net.minecraft.client.util.math.MatrixStack g, double x, double y, double z) {
+        g.translate((float) x, (float) y, (float) z);
+    }
+
+    public static void scale(net.minecraft.client.util.math.MatrixStack g, double x, double y, double z) {
+        g.scale((float) x, (float) y, (float) z);
+    }
+
+    /** The GUI matrix as a 4x4 JOML matrix (the 3D preview places its picture with it). */
+    public static org.joml.Matrix4f guiMatrix(net.minecraft.client.util.math.MatrixStack g) {
+        return dev.materialshare.McClientCompat.toJoml(g.peek().getModel());
+    }
+
+    /** A chat text that opens the address in the browser when clicked (the game asks first). */
+    public static net.minecraft.text.MutableText link(String text, String url) {
+        return new net.minecraft.text.LiteralText(text).setStyle(net.minecraft.text.Style.EMPTY
+                .withColor(net.minecraft.util.Formatting.AQUA).withUnderline(true)
+                .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.OPEN_URL, url))
+                .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT, new net.minecraft.text.LiteralText(url))));
+    }
+
+    /** The host name the player typed to join this server ("localhost" in a world of their own), without the port. */
+    public static String serverHost(net.minecraft.client.MinecraftClient client) {
+        if (client.isIntegratedServerRunning() || client.getCurrentServerEntry() == null) {
+            return "localhost";
+        }
+        String a = client.getCurrentServerEntry().address.trim();
+        if (a.startsWith("[")) {
+            int end = a.indexOf(']');
+            return end > 0 ? a.substring(0, end + 1) : a;
+        }
+        int colon = a.indexOf(':');
+        return colon >= 0 && a.indexOf(':', colon + 1) < 0 ? a.substring(0, colon) : a;
+    }
+
+    public static java.util.List<? extends net.minecraft.recipe.Recipe<?>> smeltingRecipes(net.minecraft.recipe.RecipeManager manager) {
+        return manager.listAllOfType(net.minecraft.recipe.RecipeType.SMELTING);
+    }
+
+    public static java.util.List<? extends net.minecraft.recipe.Recipe<?>> stonecuttingRecipes(net.minecraft.recipe.RecipeManager manager) {
+        return manager.listAllOfType(net.minecraft.recipe.RecipeType.STONECUTTING);
+    }
+
+    /** What any recipe makes. */
+    public static net.minecraft.item.ItemStack anyRecipeOutput(net.minecraft.recipe.Recipe<?> recipe, net.minecraft.client.MinecraftClient client) {
+        return recipe.getOutput();
+    }
+
+    /** The items each ingredient of a recipe can be (empty ingredients left out). */
+    public static java.util.List<net.minecraft.item.ItemStack[]> ingredientChoices(net.minecraft.recipe.Recipe<?> recipe) {
+        java.util.List<net.minecraft.item.ItemStack[]> out = new java.util.ArrayList<>();
+        for (net.minecraft.recipe.Ingredient ingredient : recipe.getIngredients()) {
+            if (!ingredient.isEmpty()) {
+                out.add(ingredient.getMatchingStacksClient());
+            }
+        }
+        return out;
+    }
+
+    /** Whether the screen shows its recipe book (the missing-items strip makes room for it). */
+    public static boolean recipeBookOpen(Object screen) {
+        return screen instanceof net.minecraft.client.gui.screen.ingame.InventoryScreen inv && inv.getRecipeBookWidget().isOpen();
+    }
+
+    /** Grass, snow layers, flowers and the like: blocks a player places over without thinking (not "extra" blocks). */
+    public static boolean isReplaceable(net.minecraft.block.BlockState state) {
+        return state.getMaterial().isReplaceable();
+    }
+
+    /** Reads a part of the last frame (pixels, top left origin) and saves it as a PNG file. */
+        public static void saveFrameRegion(net.minecraft.client.MinecraftClient client, int x, int y, int w, int h, java.nio.file.Path file) throws java.io.IOException {
+            try (net.minecraft.client.texture.NativeImage frame = net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.getWindow().getFramebufferWidth(), client.getWindow().getFramebufferHeight(), client.getFramebuffer())) {
+                int x0 = Math.max(0, Math.min(x, frame.getWidth() - 1));
+                int y0 = Math.max(0, Math.min(y, frame.getHeight() - 1));
+                int cw = Math.max(1, Math.min(w, frame.getWidth() - x0));
+                int ch = Math.max(1, Math.min(h, frame.getHeight() - y0));
+                try (net.minecraft.client.texture.NativeImage part = new net.minecraft.client.texture.NativeImage(cw, ch, false)) {
+                    frame.resizeSubRectTo(x0, y0, cw, ch, part);
+                    part.writeFile(file);
+                }
+            }
+        }
+    
+
+
+    /** Minecraft's own matrix (before 1.19.3) as a JOML matrix (the mod bundles JOML for the 3D preview). */
+    public static org.joml.Matrix4f toJoml(net.minecraft.util.math.Matrix4f m) {
+        float[] a = new float[16];
+        m.writeColumnMajor(java.nio.FloatBuffer.wrap(a));
+        return new org.joml.Matrix4f().set(a);
+    }
+
+    /** A JOML matrix as Minecraft's own matrix (before 1.19.3). */
+    public static net.minecraft.util.math.Matrix4f fromJoml(org.joml.Matrix4f j) {
+        float[] a = new float[16];
+        j.get(a);
+        net.minecraft.util.math.Matrix4f m = new net.minecraft.util.math.Matrix4f();
+        m.readColumnMajor(java.nio.FloatBuffer.wrap(a));
+        return m;
+    }
 }

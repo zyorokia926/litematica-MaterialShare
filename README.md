@@ -423,6 +423,8 @@
 > - 開いているあいだは、同じ世界にいる仲間(MOD を入れた人)の位置を 1 秒ごとに受け取り、立っている場所に顔と名前を出します。設計図を回転・反転して置いていても、設計図の上の正しい場所に出ます。
 > - 左上の[再生]は、使い方の「時間をさかのぼって再生する」を見てください。
 >
+> ⚠️ **ver ごとの注意**: 3D プレビューは、Minecraft 1.16〜1.21.4 で使えます。1.21.5 以降(26.x を含む)では、まだ使えません([3D プレビュー]のボタンは灰色になります)。1.16.x では、表示が出るときのフェードと、光の点滅がありません。
+>
 > </details>
 
 <a id="f-ja-replay"></a>
@@ -1184,6 +1186,8 @@ Press an entry to open its explanation and pictures.
 > - 3D preview in the View tab of the tools shows the schematic in 3D. Drag to turn it, use the wheel to zoom. The buttons at the top right switch between As built, Progress, Owners and One item. The height slider hides the upper layers so you can look inside.
 > - While it is open, the places of your teammates in the same world (with the mod) come in every second: their faces and names show where they stand, at the right place on the model even when the schematic is placed turned or mirrored.
 > - For Replay at the top left, see the page Replay the past.
+>
+> ⚠️ **Note for some versions**: The 3D preview works on Minecraft 1.16 to 1.21.4. From 1.21.5 on (26.x included) it is not available yet (the [3D preview] button is grey). On 1.16.x it has no fade-in and the glow does not pulse.
 >
 > </details>
 

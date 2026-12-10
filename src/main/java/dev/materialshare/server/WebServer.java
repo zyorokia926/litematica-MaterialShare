@@ -164,14 +164,18 @@ public final class WebServer {
         UUID viewer = who.get();
         String json;
         try {
-            json = server.submit(() -> {
+            // supplyAsync on the server (an Executor) is what server.submit does; submit(Supplier) is missing before 1.17
+            json = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
                 MaterialShareState state = MaterialShareState.get(server);
                 String name = state.names().getOrDefault(viewer, "");
                 boolean admin = dev.materialshare.McCompat.isOperator(server, viewer, name);
                 return WebReport.json(state.registry().all(), viewer, admin, state.names(),
                         dev.materialshare.McCompat::itemName, System.currentTimeMillis(), ServerNet::etaOf);
-            }).get(5, TimeUnit.SECONDS);
+            }, server).get(5, TimeUnit.SECONDS);
         } catch (Exception e) {
+            if (!(e instanceof java.util.concurrent.TimeoutException)) {
+                LOG.warn("the report could not be made", e);
+            }
             reply(ex, 503, "application/json", "{\"error\":\"busy\"}");
             return;
         }
